@@ -1,0 +1,13 @@
+torch>=2.2.0
+torchvision>=0.17.0
+medmnist>=3.0.1
+torchattacks>=3.5.1
+gradio>=4.0.0
+scikit-learn>=1.4.0
+scikit-image>=0.22.0
+matplotlib>=3.8.0
+numpy>=1.26.0
+pillow>=10.0.0
+typing-extensions>=4.9.0
+pytest>=8.0.0
+ruff>=0.4.0
