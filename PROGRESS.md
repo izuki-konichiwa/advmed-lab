@@ -12,7 +12,12 @@
 - Added Stage 1 unit tests in `tests/test_stage1.py`.
 
 ### Verified
-- Syntax compilation (`py_compile`) checked across all `src/`, `scripts/`, and `tests/` files.
+- `pytest -v`: **3 passed in 5.19s** (`test_majority_baseline_manual`, `test_classification_metrics_manual`, `test_resnet18_1ch_shapes_and_eval_probabilities`).
+- Verified `PneumoniaMNIST` official license from `medmnist`: **CC BY 4.0**.
+- Verified `scripts/train.py --mode natural --quick --seed 42` on CPU (`15.32s`, 2 epochs, subset):
+  - `Test Clean Acc = 0.6328` (equals `Majority Baseline = 0.6328`)
+  - `Balanced Accuracy = 0.5000`, `ROC-AUC = 0.8501`, `Confusion Matrix = {tn: 0, fp: 94, fn: 0, tp: 162}`
+  - *Honest finding:* In 2 quick epochs on imbalanced data (~74% Pneumonia), the model already ranks classes well (`AUC = 0.8501`) but still predicts the majority class at the `0.5` threshold—demonstrating why majority baseline and balanced accuracy must always be reported.
 
-### Open Issues / Pending User Run
-- Dependency installation (`pip install -r requirements.txt`), pytest execution, and PneumoniaMNIST download require internet access / local package installation and are left for the user to run locally (or in Colab) and verify real training output.
+### Open Issues / Notes
+- Quick mode (`2 epochs`, `512` train images) is intentionally under-trained (pipeline smoke test only); full epochs + optional class weighting/threshold calibration will be evaluated in Stage 2–3.
