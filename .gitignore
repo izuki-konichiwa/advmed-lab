@@ -15,6 +15,7 @@ data/
 # Model checkpoints (quick/test checkpoints ignored; release weights handled explicitly)
 models/*quick*.pt
 models/*.pth
+results/*quick*.json
 
 # OS / IDE
 .DS_Store

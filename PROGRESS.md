@@ -20,4 +20,23 @@
   - *Honest finding:* In 2 quick epochs on imbalanced data (~74% Pneumonia), the model already ranks classes well (`AUC = 0.8501`) but still predicts the majority class at the `0.5` threshold—demonstrating why majority baseline and balanced accuracy must always be reported.
 
 ### Open Issues / Notes
-- Quick mode (`2 epochs`, `512` train images) is intentionally under-trained (pipeline smoke test only); full epochs + optional class weighting/threshold calibration will be evaluated in Stage 2–3.
+- Quick mode (`2 epochs`, `512` train images) is intentionally under-trained (pipeline smoke test only); full epochs + optional class weighting/threshold calibration will be evaluated in Stage 3.
+
+## Stage 2: FGSM/PGD Attacks, Unit Tests & Evaluation Script
+### Done
+- Implemented `src/attacks.py`: Torchattacks `FGSM` and `PGD` wrappers operating on `[0, 1]` images, forcing `model.eval()`, projecting onto the L-inf box and `[0, 1]`, and capping live demo PGD steps at `10`.
+- Implemented `scripts/evaluate.py`: evaluates clean, FGSM, and 20-step PGD across `eps = 1, 2, 4, 8 / 255` and writes `results/results.json` with accuracy, balanced accuracy, ROC-AUC, majority baseline, confusion matrix, and `max_linf`.
+- Added `pyproject.toml` (Ruff & Pytest configuration) and `tests/test_stage2.py` (perturbation bounds, `[0, 1]` bounds, probability validity, `eval()` enforcement during attacks, zero-eps identity, demo PGD step cap).
+
+### Verified
+- `ruff check .`: **All checks passed!**
+- `pytest -v`: **15 passed in 14.74s** (Stage 1 + Stage 2 tests).
+- Ran `scripts/evaluate.py --quick` (256 test images, CPU) on the Stage 1 quick natural model:
+  - `CLEAN`: `acc=0.6328`, `bal_acc=0.5000`, `auc=0.8501` (`majority_baseline=0.6328`)
+  - `FGSM` (`eps = 1, 2, 4, 8 / 255`): `auc = 0.7749 -> 0.6804 -> 0.4893 -> 0.1675`; `max_linf` matched exact `eps` (`0.003922`, `0.007843`, `0.015686`, `0.031373`).
+  - `PGD-20` (`eps = 1, 2, 4, 8 / 255`): `auc = 0.7709 -> 0.6590 -> 0.4046 -> 0.0353` (stronger collapse than FGSM).
+  - Generated `results/results.json`.
+
+### Open Issues / Notes
+- Because the Stage 1 quick model only trained 2 epochs on 512 samples, its `0.5` threshold still predicted all Pneumonia (`acc=0.6328 = majority_baseline`), so adversarial collapse is visible in `ROC-AUC` (`0.8501 -> 0.0353`); full 15-epoch models in Stage 3 (via Colab GPU) will measure full accuracy, balanced accuracy, and AUC drops on the complete 624-image test split.
+- Full 624-image PGD-20 CPU evaluation takes ~10+ minutes; Stage 3 will provide `colab_train.ipynb` for fast GPU runs.

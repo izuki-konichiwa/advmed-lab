@@ -101,7 +101,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     parser.add_argument("--data-dir", type=str, default="data", help="Dataset directory.")
     parser.add_argument("--output-dir", type=str, default="models", help="Checkpoint directory.")
-    parser.add_argument("--results-dir", type=str, default="results", help="Metrics JSON directory.")
+    parser.add_argument(
+        "--results-dir", type=str, default="results", help="Metrics JSON directory."
+    )
     return parser.parse_args()
 
 
@@ -115,7 +117,10 @@ def main() -> None:
     device = get_device()
     epochs = 2 if args.quick else args.epochs
 
-    print(f"Device: {device} | Mode: {args.mode} | Quick: {args.quick} | Epochs: {epochs} | Seed: {args.seed}")
+    print(
+        f"Device: {device} | Mode: {args.mode} | Quick: {args.quick} | "
+        f"Epochs: {epochs} | Seed: {args.seed}"
+    )
     loaders, summaries = get_dataloaders(
         data_dir=args.data_dir,
         image_size=args.image_size,
@@ -131,7 +136,8 @@ def main() -> None:
         print(
             f"  Split {split:5s}: n={info['total']:4d}, "
             f"counts={info['class_counts']}, "
-            f"majority_baseline={info['majority_baseline_accuracy']:.4f} ({info['majority_class_name']})"
+            f"majority_baseline={info['majority_baseline_accuracy']:.4f} "
+            f"({info['majority_class_name']})"
         )
 
     model = build_resnet18_1ch(num_classes=len(CLASS_NAMES), in_channels=1).to(device)
