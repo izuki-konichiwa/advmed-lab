@@ -1,4 +1,4 @@
-"""Evaluate trained PneumoniaMNIST classifiers on clean and adversarial inputs."""
+"""Evaluate trained PneumoniaMNIST classifiers on clean, FGSM, PGD, and strong attacks."""
 
 from __future__ import annotations
 
@@ -10,22 +10,25 @@ from typing import Any
 
 import numpy as np
 import torch
-import torch.nn as nn
+from torch import nn
 from torch.utils.data import DataLoader
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from src.attacks import (  # noqa: E402
+from src.attacks import (
     DEFAULT_EPSILONS_255,
     EVAL_PGD_STEPS,
+    STRONG_PGD_RESTARTS,
+    STRONG_PGD_STEPS,
+    WEAK_ATTACK_NOTE,
     generate_adversarial_examples,
 )
-from src.data import get_dataloaders  # noqa: E402
-from src.metrics import compute_classification_metrics  # noqa: E402
-from src.models import load_checkpoint  # noqa: E402
-from src.utils import get_device, save_json, set_seed  # noqa: E402
+from src.data import get_dataloaders
+from src.metrics import compute_classification_metrics
+from src.models import load_checkpoint
+from src.utils import get_device, save_json, set_seed
 
 
 def evaluate_model_on_loader(
@@ -35,6 +38,7 @@ def evaluate_model_on_loader(
     attack_name: str | None = None,
     eps_255: float = 0.0,
     pgd_steps: int = EVAL_PGD_STEPS,
+    restarts: int = STRONG_PGD_RESTARTS,
 ) -> dict[str, Any]:
     """Evaluate a model on clean or attacked batches from a DataLoader."""
     model.eval()
@@ -55,6 +59,7 @@ def evaluate_model_on_loader(
                 attack_name=attack_name,
                 eps_255=eps_255,
                 steps=pgd_steps,
+                restarts=restarts,
             )
             batch_linf = float((eval_images - images).abs().max().item())
             max_observed_linf = max(max_observed_linf, batch_linf)
@@ -85,13 +90,26 @@ def evaluate_checkpoint(
     device: torch.device,
     epsilons_255: tuple[int, ...],
     pgd_steps: int,
+    strong_steps: int,
+    strong_restarts: int,
+    include_strong: bool = True,
 ) -> dict[str, Any]:
-    """Run clean, FGSM, and PGD evaluation across all epsilons for one checkpoint."""
+    """Run clean, FGSM, PGD, and strong-attack evaluation across all epsilons."""
     model, metadata = load_checkpoint(ckpt_path, device=device)
     clean_metrics = evaluate_model_on_loader(model, loader, device, attack_name=None)
 
     attacks_out: dict[str, dict[str, Any]] = {"fgsm": {}, "pgd": {}}
-    for attack_name in ("fgsm", "pgd"):
+    if include_strong:
+        attacks_out["pgd_strong"] = {}
+
+    attack_specs: list[tuple[str, int, int]] = [
+        ("fgsm", 1, 1),
+        ("pgd", pgd_steps, 1),
+    ]
+    if include_strong:
+        attack_specs.append(("pgd_strong", strong_steps, strong_restarts))
+
+    for attack_name, steps, restarts in attack_specs:
         for eps in epsilons_255:
             t0 = time.perf_counter()
             res = evaluate_model_on_loader(
@@ -100,12 +118,13 @@ def evaluate_checkpoint(
                 device=device,
                 attack_name=attack_name,
                 eps_255=float(eps),
-                pgd_steps=pgd_steps,
+                pgd_steps=steps,
+                restarts=restarts,
             )
             dt = time.perf_counter() - t0
             attacks_out[attack_name][str(eps)] = res
             print(
-                f"  {attack_name.upper():4s} eps={eps}/255 | "
+                f"  {attack_name.upper():10s} eps={eps}/255 | "
                 f"acc={res['accuracy']:.4f} | bal_acc={res['balanced_accuracy']:.4f} | "
                 f"auc={res['roc_auc']:.4f} | max_linf={res['max_linf']:.6f} ({dt:.1f}s)",
                 flush=True,
@@ -115,6 +134,8 @@ def evaluate_checkpoint(
         "checkpoint": str(ckpt_path.as_posix()),
         "seed": metadata.get("seed"),
         "mode": metadata.get("mode"),
+        "train_eps_255": metadata.get("train_eps_255"),
+        "train_pgd_steps": metadata.get("train_pgd_steps"),
         "quick_trained": metadata.get("quick", False),
         "epochs": metadata.get("epochs"),
         "train_time_sec": metadata.get("train_time_sec"),
@@ -134,7 +155,9 @@ def _find_default_checkpoint(models_dir: Path, prefix: str) -> Path | None:
 
 def parse_args() -> argparse.Namespace:
     """Parse CLI arguments for adversarial evaluation."""
-    parser = argparse.ArgumentParser(description="Evaluate PneumoniaMNIST models against FGSM/PGD.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate PneumoniaMNIST models against FGSM, PGD, and strong PGD."
+    )
     parser.add_argument(
         "--natural-ckpt", type=str, default=None, help="Path to natural checkpoint."
     )
@@ -145,6 +168,23 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--batch-size", type=int, default=128, help="Evaluation batch size.")
     parser.add_argument("--pgd-steps", type=int, default=EVAL_PGD_STEPS, help="PGD iterations.")
     parser.add_argument(
+        "--strong-steps",
+        type=int,
+        default=STRONG_PGD_STEPS,
+        help="Strong sanity-check PGD iterations (default 50).",
+    )
+    parser.add_argument(
+        "--strong-restarts",
+        type=int,
+        default=STRONG_PGD_RESTARTS,
+        help="Number of random restarts for strong PGD (default 3).",
+    )
+    parser.add_argument(
+        "--skip-strong",
+        action="store_true",
+        help="Skip 50-step multi-restart PGD (useful for rapid CPU smoke checks).",
+    )
+    parser.add_argument(
         "--epsilons",
         type=int,
         nargs="+",
@@ -152,6 +192,12 @@ def parse_args() -> argparse.Namespace:
         help="Epsilon values in /255 units.",
     )
     parser.add_argument("--quick", action="store_true", help="Evaluate on quick subset only.")
+    parser.add_argument(
+        "--max-samples",
+        type=int,
+        default=None,
+        help="Optional deterministic cap on test samples for rapid CPU smoke checks.",
+    )
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     parser.add_argument("--data-dir", type=str, default="data", help="Dataset directory.")
     parser.add_argument("--output", type=str, default="results/results.json", help="Output JSON.")
@@ -191,6 +237,12 @@ def main() -> None:
     )
     test_loader = loaders["test"]
     test_summary = summaries["test"]
+    if args.max_samples is not None and args.max_samples < test_summary["total"]:
+        from src.data import _make_deterministic_subset, summarize_split
+
+        subset = _make_deterministic_subset(test_loader.dataset, args.max_samples, args.seed)
+        test_loader = DataLoader(subset, batch_size=args.batch_size, shuffle=False)
+        test_summary = summarize_split(subset)
 
     print(
         f"Evaluating on test split (n={test_summary['total']}, "
@@ -199,6 +251,7 @@ def main() -> None:
         flush=True,
     )
 
+    include_strong = not args.skip_strong
     results: dict[str, Any] = {
         "dataset": "PneumoniaMNIST",
         "split": "test",
@@ -211,29 +264,41 @@ def main() -> None:
         "majority_class": test_summary["majority_class_name"],
         "epsilons_255": [int(e) for e in args.epsilons],
         "pgd_steps": args.pgd_steps,
+        "strong_attack": (
+            {
+                "name": "pgd_strong",
+                "steps": args.strong_steps,
+                "restarts": args.strong_restarts,
+            }
+            if include_strong
+            else None
+        ),
+        "weak_attack_note": WEAK_ATTACK_NOTE,
         "models": {},
     }
 
     eps_tuple = tuple(int(e) for e in args.epsilons)
-    if nat_ckpt is not None and nat_ckpt.exists():
-        print(f"\n[Model: natural] {nat_ckpt}")
-        nat_res = evaluate_checkpoint(nat_ckpt, test_loader, device, eps_tuple, args.pgd_steps)
-        print(
-            f"  CLEAN        | acc={nat_res['clean']['accuracy']:.4f} | "
-            f"bal_acc={nat_res['clean']['balanced_accuracy']:.4f} | "
-            f"auc={nat_res['clean']['roc_auc']:.4f}"
-        )
-        results["models"]["natural"] = nat_res
-
-    if adv_ckpt is not None and adv_ckpt.exists():
-        print(f"\n[Model: adv_trained] {adv_ckpt}")
-        adv_res = evaluate_checkpoint(adv_ckpt, test_loader, device, eps_tuple, args.pgd_steps)
-        print(
-            f"  CLEAN        | acc={adv_res['clean']['accuracy']:.4f} | "
-            f"bal_acc={adv_res['clean']['balanced_accuracy']:.4f} | "
-            f"auc={adv_res['clean']['roc_auc']:.4f}"
-        )
-        results["models"]["adv_trained"] = adv_res
+    model_entries = [("natural", nat_ckpt), ("adv_trained", adv_ckpt)]
+    for model_key, ckpt in model_entries:
+        if ckpt is not None and ckpt.exists():
+            print(f"\n[Model: {model_key}] {ckpt}", flush=True)
+            res = evaluate_checkpoint(
+                ckpt_path=ckpt,
+                loader=test_loader,
+                device=device,
+                epsilons_255=eps_tuple,
+                pgd_steps=args.pgd_steps,
+                strong_steps=args.strong_steps,
+                strong_restarts=args.strong_restarts,
+                include_strong=include_strong,
+            )
+            print(
+                f"  CLEAN      | acc={res['clean']['accuracy']:.4f} | "
+                f"bal_acc={res['clean']['balanced_accuracy']:.4f} | "
+                f"auc={res['clean']['roc_auc']:.4f}",
+                flush=True,
+            )
+            results["models"][model_key] = res
 
     out_path = save_json(results, args.output)
     print(f"\nSaved evaluation report -> {out_path}")

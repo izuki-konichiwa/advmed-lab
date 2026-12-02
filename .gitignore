@@ -16,6 +16,7 @@ data/
 models/*quick*.pt
 models/*.pth
 results/*quick*.json
+results/*smoke*.json
 
 # OS / IDE
 .DS_Store

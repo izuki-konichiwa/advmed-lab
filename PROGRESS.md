@@ -39,4 +39,25 @@
 
 ### Open Issues / Notes
 - Because the Stage 1 quick model only trained 2 epochs on 512 samples, its `0.5` threshold still predicted all Pneumonia (`acc=0.6328 = majority_baseline`), so adversarial collapse is visible in `ROC-AUC` (`0.8501 -> 0.0353`); full 15-epoch models in Stage 3 (via Colab GPU) will measure full accuracy, balanced accuracy, and AUC drops on the complete 624-image test split.
-- Full 624-image PGD-20 CPU evaluation takes ~10+ minutes; Stage 3 will provide `colab_train.ipynb` for fast GPU runs.
+- Full 624-image PGD-20 CPU evaluation takes ~10+ minutes; Stage 3 adds `colab_train.ipynb` for fast GPU runs.
+
+## Stage 3: PGD Adversarial Training, Strong-Attack Sanity Check & Multi-Seed Pipeline
+### Done
+- Updated `src/attacks.py`: added `pgd_strong` (50-step PGD with multiple random restarts keeping highest-loss sample per input) and `WEAK_ATTACK_NOTE` documenting why `torchattacks.AutoAttack` fails on 2-class PneumoniaMNIST (`IndexError` in targeted DLR loss requiring >=4 classes) and why multi-restart 50-step PGD prevents false robustness claims.
+- Updated `scripts/train.py`: implemented `--mode adv` (PGD adversarial training, default `eps=4/255`, `pgd_steps=7`, random start, crafting attacks in `eval()` before `.train()` updates) and best-checkpoint selection combining clean & adversarial validation balanced accuracy.
+- Updated `scripts/evaluate.py`: added `pgd_strong` evaluation (`--strong-steps`, `--strong-restarts`, `--skip-strong`, `--max-samples`) alongside clean, FGSM, and PGD-20.
+- Created `scripts/aggregate_seeds.py`: combines per-seed evaluation JSON reports into `results/multi_seed_summary.json` (mean ± std across seeds).
+- Created `colab_train.ipynb`: one-click GPU notebook to train 3 seeds (`42, 123, 456`) for 15 epochs (natural & PGD-7 adv), run optional `2/255 vs 4/255 vs 8/255` epsilon sweep, evaluate all models, and download weights/results.
+- Added `tests/test_stage3.py`: unit tests for strong multi-restart PGD bounds/`eval()` mode, adversarial training weight updates, and manual mean/std seed aggregation.
+
+### Verified
+- `ruff check .`: **All checks passed!**
+- `pytest -v`: **18 passed in 21.62s** (Stages 1–3).
+- Ran `scripts/train.py --mode adv --eps 4 --pgd-steps 7 --quick --seed 42` on CPU: `147.04s` (~9.6x slower than natural quick mode `15.32s`), clean test `ROC-AUC = 0.8489`.
+- Ran `scripts/evaluate.py --quick --max-samples 64 --epsilons 4 --strong-steps 50 --strong-restarts 2`:
+  - `natural` (`n=64`, `majority_baseline=0.6250`): clean AUC `0.9016` -> FGSM `0.5687` -> PGD-20 `0.4885` -> PGD-Strong `0.4833`.
+  - `adv_trained` (`n=64`, 2-epoch quick): clean AUC `0.9021` -> FGSM `0.5417` -> PGD-20 `0.4094` -> PGD-Strong `0.3969`.
+  - *Honest finding:* 2 epochs on 512 samples is too short for PGD adversarial training to converge, while `PGD_STRONG` consistently lowers AUC further than FGSM/PGD-20.
+
+### Open Issues / Manual Colab GPU Step
+- Full 15-epoch, 3-seed training & full 624-image evaluation require GPU (run `colab_train.ipynb` on Colab T4 GPU after pushing Stage 3 to GitHub, then copy `models/*.pt` and `results/*.json` locally).
