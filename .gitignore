@@ -12,8 +12,8 @@ data/
 *.npz
 *.tmp
 
-# Model checkpoints (quick/test checkpoints ignored; release weights handled explicitly)
-models/*quick*.pt
+# Model checkpoints (kept out of normal git; demo weights handled via HF/LFS in Stage 8-9)
+models/*.pt
 models/*.pth
 results/*quick*.json
 results/*smoke*.json

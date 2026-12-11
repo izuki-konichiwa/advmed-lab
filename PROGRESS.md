@@ -59,5 +59,16 @@
   - `adv_trained` (`n=64`, 2-epoch quick): clean AUC `0.9021` -> FGSM `0.5417` -> PGD-20 `0.4094` -> PGD-Strong `0.3969`.
   - *Honest finding:* 2 epochs on 512 samples is too short for PGD adversarial training to converge, while `PGD_STRONG` consistently lowers AUC further than FGSM/PGD-20.
 
-### Open Issues / Manual Colab GPU Step
-- Full 15-epoch, 3-seed training & full 624-image evaluation require GPU (run `colab_train.ipynb` on Colab T4 GPU after pushing Stage 3 to GitHub, then copy `models/*.pt` and `results/*.json` locally).
+### Verified (Colab T4 GPU — Full 15-Epoch, 3-Seed Run)
+- **3-seed Natural (`42, 123, 456`, ~65–66s/seed on T4 GPU):**
+  - Mean Clean Accuracy = `0.8745 ± 0.0145` (vs `0.6250` majority baseline), Mean Balanced Accuracy = `0.8386 ± 0.0184`.
+  - Under attack (seed 42): `eps=4/255` drops accuracy from `0.8894` -> FGSM `0.2660` -> PGD-20 `0.0817` -> PGD-50 w/ 3 restarts `0.0753`; at `eps=8/255`, accuracy hits `0.0000`.
+- **3-seed PGD-7 Adversarial Training (`eps=4/255`, `42, 123, 456`, ~371s/seed on T4 GPU):**
+  - Mean Clean Accuracy = `0.8520 ± 0.0231`, Mean Balanced Accuracy = `0.8075 ± 0.0336` (~5.7x training time cost, ~2.25% clean accuracy drop).
+  - Under `PGD_STRONG` (50 steps, 3 restarts): at `eps=4/255`, holds `0.7516` (seed 42), `0.7724` (seed 123), `0.7660` (seed 456); at `eps=8/255`, holds `0.6490`, `0.6346`, `0.6474`.
+- **Optional Training-Epsilon Sweep (seed 42):**
+  - `eps=2/255`: Clean Acc `0.8574`, PGD-Strong (`4/255`) `0.6699`, PGD-Strong (`8/255`) `0.2885` (FGSM at `8/255` overstated robustness at `0.5240` vs `0.2885` under PGD-Strong).
+  - `eps=8/255`: Clean Acc `0.8349`, PGD-Strong (`4/255`) `0.7901`, PGD-Strong (`8/255`) `0.7035`.
+
+### Open Issues / Next Manual Step
+- Download and extract `advmed_outputs.zip` from Colab into `C:\Users\user\.gemini\antigravity\scratch\advmed-lab` so `models/*.pt` and `results/*.json` (including `results.json` and `multi_seed_summary.json`) are present locally before running Stage 4.
