@@ -10,6 +10,7 @@ __pycache__/
 # Datasets and temporary artifacts
 data/
 *.npz
+!assets/samples/*.npz
 *.tmp
 
 # Model checkpoints (kept out of normal git; demo weights handled via HF/LFS in Stage 8-9)
