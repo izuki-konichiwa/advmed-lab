@@ -71,4 +71,25 @@
   - `eps=8/255`: Clean Acc `0.8349`, PGD-Strong (`4/255`) `0.7901`, PGD-Strong (`8/255`) `0.7035`.
 
 ### Open Issues / Next Manual Step
-- Download and extract `advmed_outputs.zip` from Colab into `C:\Users\user\.gemini\antigravity\scratch\advmed-lab` so `models/*.pt` and `results/*.json` (including `results.json` and `multi_seed_summary.json`) are present locally before running Stage 4.
+- Colab 15-epoch, 3-seed checkpoints and JSON results are extracted locally in `models/` and `results/`.
+
+## Stage 4: MVP Gradio Web Application
+### Done
+- Updated `src/utils.py`: added crisp nearest-neighbor `tensor_to_display_array`, diverging `make_magnified_noise_array` (with exact `max_abs_255` and magnification factor), and curated test-sample export/load helpers.
+- Exported 20 balanced official PneumoniaMNIST test images (10 Normal, 10 Pneumonia) into `assets/samples/pneumonia_test_samples_28.npz`.
+- Created `src/results_viz.py`: loads `results/multi_seed_summary.json` and `results/results.json` dynamically (never hardcoded) to plot Accuracy & Balanced Accuracy vs. Epsilon (with `± 1 std` bands, distinct markers/line styles, and majority baseline) plus a full benchmark table.
+- Built `app.py` (Gradio 6.8.0):
+  - Startup model loading (`resnet18_natural_img28_seed42.pt` and `resnet18_adv_eps4_img28_seed42.pt`), bounded LRU result caching, `for_demo=True` 10-step PGD cap, `analytics_enabled=False`, no image uploads.
+  - Persistent top Disclaimer & Privacy banner visible on every tab.
+  - Tab 1 (`Attack Simulator`): test image picker, model/attack/epsilon (`0–8/255`) controls, side-by-side Original / Noise (magnified for display) / Attacked images, accessible Before/After prediction cards (icons + text + borders, never color-only), dynamic plain-English "What is happening?" panel, and "Compare Both Models" table.
+  - Tab 2 (`Benchmarks & Results`): dynamic plots & table from JSON + weak-attack callout.
+  - Tab 3 (`About`) & Tab 4 (`Disclaimer, Limitations & Ethics`): plain-English concepts, all limitations, `CC BY 4.0` license note, and ethics policy.
+- Added `tests/test_stage4.py`: tests dynamic JSON chart/table loading, service startup/caching/zero-eps identity, and `build_demo()`.
+
+### Verified
+- `ruff check .`: **All checks passed!**
+- `pytest -v`: **21 passed in 28.31s** (Stages 1–4).
+- Live Gradio server smoke test (`127.0.0.1:7865`): returned **HTTP 200** (`has_title: True`, 374,122 bytes).
+
+### Open Issues / Notes
+- Change Inspector (heatmap toggle, pixel coordinates, L2/MAE/% changed/SSIM/PSNR, pixel histogram, PNG+`.npy` export) and Grad-CAM/gallery are scheduled for Stages 5–6.
