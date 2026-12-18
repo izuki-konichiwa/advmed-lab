@@ -1,0 +1,85 @@
+{
+  "n_test": 624,
+  "majority_baseline": 0.625,
+  "n_seeds": 3,
+  "claims": [
+    {
+      "id": "C1",
+      "claim": "Natural models collapse under small perturbations",
+      "measured_evidence": "Natural clean acc 87.4% \u00b1 1.4% (bal 83.9% \u00b1 1.8%) drops to 57.3% \u00b1 3.1% at eps=2/255 (below 62.5% majority baseline), 6.2% \u00b1 1.5% at eps=4/255, and 0.0% \u00b1 0.0% at eps=8/255 (PGD-50, 3 restarts).",
+      "verdict": "MATCHED"
+    },
+    {
+      "id": "C2",
+      "claim": "Adversarial training improves robustness but costs time and may reduce clean accuracy",
+      "measured_evidence": "At eps=4/255 PGD-50 (3 restarts), accuracy rises from 6.2% \u00b1 1.5% (Natural) to 76.3% \u00b1 1.1% (bal 70.4% \u00b1 1.6%). Cost: 5.67x GPU training time (371.3s vs 65.5s) and -2.24 pp mean clean accuracy (85.2% \u00b1 2.3% vs 87.4% \u00b1 1.4%).",
+      "verdict": "MATCHED"
+    },
+    {
+      "id": "C3",
+      "claim": "Weak attacks (FGSM) can overstate robustness compared with stronger ones",
+      "measured_evidence": "On Natural @4/255, FGSM gives 22.3% \u00b1 3.9% vs 6.8% \u00b1 1.4% (PGD-20) and 6.2% \u00b1 1.5% (PGD-50, +16.0 pp overstatement). On Adv-Trained @8/255, FGSM gives 67.8% \u00b1 0.3% (AUC 0.669 \u00b1 0.034) vs 64.4% \u00b1 0.8% (AUC 0.568 \u00b1 0.041); on train_eps=2/255 @8/255, FGSM gives 52.4% vs 28.8% PGD-50 (+23.6 pp). Note: PGD-50 closely matched PGD-20 on Adv-Trained (64.4% \u00b1 0.8% vs 64.5% \u00b1 0.9%), confirming low gradient masking.",
+      "verdict": "MATCHED"
+    },
+    {
+      "id": "C4",
+      "claim": "Optional: Small-epsilon adversarial training preserves clean accuracy vs. larger epsilons",
+      "measured_evidence": "On seed 42: train_eps=2/255 keeps higher clean acc (85.7%) than 4/255 (82.5%) and 8/255 (83.5%), though still below Natural (88.9%). However, 2/255 fails badly at test eps=8/255 (28.8% vs 70.4% for 8/255 training).",
+      "verdict": "PARTIALLY MATCHED"
+    }
+  ],
+  "training_epsilon_sweep_seed42": [
+    {
+      "train_eps_label": "0 (Natural)",
+      "train_time_sec": 65.02,
+      "clean_acc": 0.8894230769230769,
+      "clean_bal_acc": 0.8568376068376069,
+      "clean_auc": 0.945704580319965,
+      "pgd_strong_2_acc": 0.6041666666666666,
+      "pgd_strong_4_acc": 0.07532051282051282,
+      "pgd_strong_8_acc": 0.0,
+      "fgsm_8_acc": 0.0
+    },
+    {
+      "train_eps_label": "2/255 (Adv PGD-7)",
+      "train_time_sec": 370.531,
+      "clean_acc": 0.8573717948717948,
+      "clean_bal_acc": 0.8132478632478632,
+      "clean_auc": 0.9390970852509314,
+      "pgd_strong_2_acc": 0.7740384615384616,
+      "pgd_strong_4_acc": 0.6698717948717948,
+      "pgd_strong_8_acc": 0.28846153846153844,
+      "fgsm_8_acc": 0.5240384615384616
+    },
+    {
+      "train_eps_label": "4/255 (Adv PGD-7)",
+      "train_time_sec": 370.475,
+      "clean_acc": 0.8253205128205128,
+      "clean_bal_acc": 0.7688034188034187,
+      "clean_auc": 0.9357604646066183,
+      "pgd_strong_2_acc": 0.7884615384615384,
+      "pgd_strong_4_acc": 0.7516025641025641,
+      "pgd_strong_8_acc": 0.6490384615384616,
+      "fgsm_8_acc": 0.6810897435897436
+    },
+    {
+      "train_eps_label": "8/255 (Adv PGD-7)",
+      "train_time_sec": 371.28,
+      "clean_acc": 0.8349358974358975,
+      "clean_bal_acc": 0.7876068376068376,
+      "clean_auc": 0.9419570458031996,
+      "pgd_strong_2_acc": 0.8141025641025641,
+      "pgd_strong_4_acc": 0.7900641025641025,
+      "pgd_strong_8_acc": 0.7035256410256411,
+      "fgsm_8_acc": 0.7227564102564102
+    }
+  ],
+  "summary_numbers": {
+    "natural_train_sec_mean": 65.50733333333334,
+    "natural_train_sec_std": 0.42476385596391997,
+    "adv_train_sec_mean": 371.33666666666664,
+    "adv_train_sec_std": 0.7484372607863004,
+    "train_time_ratio": 5.668627431025533,
+    "clean_acc_diff_pp": -2.243589743589758
+  }
+}

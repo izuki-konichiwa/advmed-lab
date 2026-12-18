@@ -22,7 +22,12 @@ from src.gradcam import (
 )
 from src.metrics import compute_perturbation_metrics
 from src.models import NormalizedResNet18, load_checkpoint
-from src.results_viz import build_accuracy_vs_epsilon_figure, build_benchmark_table_rows
+from src.results_viz import (
+    build_accuracy_vs_epsilon_figure,
+    build_benchmark_table_rows,
+    build_claims_table_rows,
+    build_epsilon_sweep_rows,
+)
 from src.utils import (
     build_difference_heatmap_figure,
     build_perturbation_histogram_figure,
@@ -172,8 +177,12 @@ class AdvMedService:
 
         self.results_path = Path(results_path)
         self.multi_seed_path = Path(multi_seed_path)
+        self.claims_path = Path("results/claims_summary.json")
         self.precomputed_plot = self._safe_build_plot()
         self.precomputed_rows = self._safe_build_rows()
+        self.claims_rows = self._safe_build_claims_rows()
+        self.sweep_rows = self._safe_build_sweep_rows()
+        self.claims_plot = self._safe_build_claims_plot()
         self.loaded_results_label = self._detect_results_source()
 
         self.gallery_dir = Path("assets/gallery")
@@ -205,6 +214,28 @@ class AdvMedService:
             return build_benchmark_table_rows(self.results_path, self.multi_seed_path)
         except Exception:
             return []
+
+    def _safe_build_claims_rows(self) -> list[list[str]]:
+        try:
+            return build_claims_table_rows(self.claims_path)
+        except Exception:
+            return []
+
+    def _safe_build_sweep_rows(self) -> list[list[str]]:
+        try:
+            return build_epsilon_sweep_rows(self.claims_path)
+        except Exception:
+            return []
+
+    def _safe_build_claims_plot(self) -> Any:
+        try:
+            if not self.claims_path.exists():
+                return None
+            from scripts.analyze_claims import build_claims_figure
+
+            return build_claims_figure(load_json(self.claims_path))
+        except Exception:
+            return None
 
     @torch.no_grad()
     def _predict_single(self, model: NormalizedResNet18, x: torch.Tensor) -> tuple[int, float]:
@@ -1114,6 +1145,38 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
                     interactive=False,
                     wrap=True,
                     label="Full Evaluation Table (Loaded from JSON)",
+                )
+                gr.Markdown(
+                    "### Paper Claims Tested in This Project "
+                    "(Loaded from `results/claims_summary.json`)"
+                )
+                gr.Dataframe(
+                    value=svc.claims_rows,
+                    headers=["ID", "Paper Claim Tested", "Measured Result (Real Data)", "Verdict"],
+                    interactive=False,
+                    wrap=True,
+                    label="Claim-by-Claim Empirical Findings",
+                )
+                gr.Plot(
+                    value=svc.claims_plot,
+                    format="png",
+                    label="Training-Epsilon Sweep & Weak-Attack Overstatement (Loaded from JSON)",
+                )
+                gr.Dataframe(
+                    value=svc.sweep_rows,
+                    headers=[
+                        "Training Mode",
+                        "GPU Time",
+                        "Clean Acc",
+                        "Clean Bal Acc",
+                        "Clean AUC",
+                        "PGD-50 @4/255",
+                        "PGD-50 @8/255",
+                        "FGSM @8/255",
+                    ],
+                    interactive=False,
+                    wrap=True,
+                    label="Effect of Training Epsilon (Seed 42, Official Test Split n=624)",
                 )
 
             with gr.Tab("6. About"):

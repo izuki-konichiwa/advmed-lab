@@ -246,3 +246,42 @@ def build_benchmark_table_rows(
                     ]
                 )
     return rows
+
+
+def build_claims_table_rows(
+    claims_path: str | Path = "results/claims_summary.json",
+) -> list[list[str]]:
+    """Load tested literature claims and measured verdicts from claims_summary.json."""
+    path = Path(claims_path)
+    if not path.exists():
+        return []
+    data = load_json(path)
+    return [
+        [c["id"], c["claim"], c["measured_evidence"], c["verdict"]]
+        for c in data.get("claims", [])
+    ]
+
+
+def build_epsilon_sweep_rows(
+    claims_path: str | Path = "results/claims_summary.json",
+) -> list[list[str]]:
+    """Load seed-42 training-epsilon ablation rows from claims_summary.json."""
+    path = Path(claims_path)
+    if not path.exists():
+        return []
+    data = load_json(path)
+    rows: list[list[str]] = []
+    for item in data.get("training_epsilon_sweep_seed42", []):
+        rows.append(
+            [
+                item["train_eps_label"],
+                f"{item['train_time_sec']:.1f}s",
+                f"{item['clean_acc'] * 100:.1f}%",
+                f"{item['clean_bal_acc'] * 100:.1f}%",
+                f"{item['clean_auc']:.3f}",
+                f"{item['pgd_strong_4_acc'] * 100:.1f}%",
+                f"{item['pgd_strong_8_acc'] * 100:.1f}%",
+                f"{item['fgsm_8_acc'] * 100:.1f}%",
+            ]
+        )
+    return rows

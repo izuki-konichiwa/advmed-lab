@@ -107,7 +107,7 @@
 - Live Gradio server probe (`127.0.0.1:7866`): returned **HTTP 200** (`has_inspector: True`).
 
 ### Open Issues / Notes
-- Next: Stage 7 (paper-claim experiments, `docs/paper_claims.md`, `docs/technical_report.md`).
+- Grad-CAM heatmaps and paired gallery added in Stage 6.
 
 ## Stage 6: Paired Gallery & Grad-CAM Attention Heatmaps
 ### Done
@@ -124,4 +124,21 @@
 - Live Gradio server probe (`127.0.0.1:7867`): returned **HTTP 200** (`has_gradcam: True`, `has_gallery: True`).
 
 ### Open Issues / Notes
-- Next: Stage 7 (paper-claim experiments, `docs/paper_claims.md`, `docs/technical_report.md`).
+- Paper-claim analysis and technical report added in Stage 7.
+
+## Stage 7: Paper-Claim Experiments, Technical Report & Website Integration
+### Done
+- Implemented `scripts/analyze_claims.py`: computes verified claim verdicts (`C1`–`C4`) and seed-42 training-epsilon ablation (`0` vs `2/255` vs `4/255` vs `8/255`) directly from `results/*.json`, saving `results/claims_summary.json` and `assets/figures/claims_summary.png`.
+- Updated `src/results_viz.py` and `app.py` (**Tab 5: Benchmarks & Results**): added live JSON-loaded **Paper Claims Tested** table, **Training-Epsilon Sweep & Weak-Attack Overstatement** plot, and **Training-Epsilon Ablation** table directly on the website.
+- Wrote `docs/paper_claims.md`: structured mapping of Claims `C1`–`C4` to literature placeholders, experimental setup, real `mean ± std` measurements (`n=624`), and honest `Matched` / `Partially Matched` verdicts.
+- Wrote `docs/technical_report.md`: rigorous technical report covering methodology, class-imbalance protocol, 3-seed results, training-epsilon ablation, real failure cases from `assets/gallery/gallery_metadata.json`, 8-bit PNG quantization loss, and honest limitations.
+- Added `tests/test_stage7.py`: tests real-JSON claim computation, figure creation, docs existence, and Stage 7 UI integration.
+
+### Verified
+- `scripts/analyze_claims.py`: generated `results/claims_summary.json` and `assets/figures/claims_summary.png` (`C1–C3 MATCHED`, `C4 PARTIALLY MATCHED`).
+- `ruff check .`: **All checks passed!**
+- `pytest -v`: **32 passed** (Stages 1–7).
+
+### Open Issues / Notes
+- `docs/paper_claims.md` contains `[Fill in paper name]` placeholders in the "Paper Source (Lit Review)" column so you can insert the exact authors/titles from Part 1 of your literature review.
+- Next: Stage 8 (polish, `README.md`, `CITATIONS.md`, model/dataset cards, `Dockerfile`, GitHub Actions CI).
