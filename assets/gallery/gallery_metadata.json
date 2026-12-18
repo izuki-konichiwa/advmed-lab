@@ -1,0 +1,1866 @@
+{
+  "dataset": "PneumoniaMNIST",
+  "epsilons_255": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "pgd_steps": 20,
+  "checkpoints": {
+    "natural": "resnet18_natural_img28_seed42.pt",
+    "adv_trained": "resnet18_adv_eps4_img28_seed42.pt"
+  },
+  "n_samples": 6,
+  "n_attacked_variants": 96,
+  "samples": [
+    {
+      "sample_id": "sample_01_test054",
+      "sample_pos": 0,
+      "test_index": 54,
+      "true_idx": 0,
+      "true_label": "Normal",
+      "clean_image_path": "images/sample_01_test054_clean.png",
+      "clean_predictions": {
+        "natural": {
+          "pred_idx": 0,
+          "pred_label": "Normal",
+          "confidence": 0.99998,
+          "correct": true
+        },
+        "adv_trained": {
+          "pred_idx": 0,
+          "pred_label": "Normal",
+          "confidence": 0.989151,
+          "correct": true
+        }
+      },
+      "variants": {
+        "natural": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_01_test054_natural_fgsm_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.998701,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.9821,
+                "mae_255": 0.9987,
+                "pct_changed": 99.87,
+                "ssim": 0.999377,
+                "psnr_db": 48.136,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_01_test054_natural_fgsm_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.932712,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 55.9643,
+                "mae_255": 1.9974,
+                "pct_changed": 99.87,
+                "ssim": 0.997498,
+                "psnr_db": 42.116,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_01_test054_natural_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.991444,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 111.705,
+                "mae_255": 3.9847,
+                "pct_changed": 99.87,
+                "ssim": 0.989999,
+                "psnr_db": 36.113,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_01_test054_natural_fgsm_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999996,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 222.7959,
+                "mae_255": 7.9362,
+                "pct_changed": 99.87,
+                "ssim": 0.961148,
+                "psnr_db": 30.116,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_01_test054_natural_pgd_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.99847,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.2314,
+                "mae_255": 0.9605,
+                "pct_changed": 99.36,
+                "ssim": 0.999407,
+                "psnr_db": 48.373,
+                "uint8_survived_pct": 96.79
+              }
+            },
+            "2": {
+              "image_path": "images/sample_01_test054_natural_pgd_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.863459,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 53.4138,
+                "mae_255": 1.8679,
+                "pct_changed": 99.11,
+                "ssim": 0.99771,
+                "psnr_db": 42.521,
+                "uint8_survived_pct": 98.33
+              }
+            },
+            "4": {
+              "image_path": "images/sample_01_test054_natural_pgd_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999488,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 105.0624,
+                "mae_255": 3.6555,
+                "pct_changed": 99.36,
+                "ssim": 0.99109,
+                "psnr_db": 36.645,
+                "uint8_survived_pct": 99.23
+              }
+            },
+            "8": {
+              "image_path": "images/sample_01_test054_natural_pgd_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 203.1083,
+                "mae_255": 6.9496,
+                "pct_changed": 98.09,
+                "ssim": 0.967001,
+                "psnr_db": 30.919,
+                "uint8_survived_pct": 99.61
+              }
+            }
+          }
+        },
+        "adv_trained": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_01_test054_adv_trained_fgsm_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.986037,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.999437,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_01_test054_adv_trained_fgsm_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.982172,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 55.9732,
+                "mae_255": 1.9987,
+                "pct_changed": 100.0,
+                "ssim": 0.997724,
+                "psnr_db": 42.114,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_01_test054_adv_trained_fgsm_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.971683,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 111.9017,
+                "mae_255": 3.9949,
+                "pct_changed": 100.0,
+                "ssim": 0.990742,
+                "psnr_db": 36.097,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_01_test054_adv_trained_fgsm_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.935128,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 223.4905,
+                "mae_255": 7.9745,
+                "pct_changed": 100.0,
+                "ssim": 0.962768,
+                "psnr_db": 30.089,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_01_test054_adv_trained_pgd_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.985976,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.5852,
+                "mae_255": 0.9785,
+                "pct_changed": 99.87,
+                "ssim": 0.999453,
+                "psnr_db": 48.26,
+                "uint8_survived_pct": 98.34
+              }
+            },
+            "2": {
+              "image_path": "images/sample_01_test054_adv_trained_pgd_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.981931,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 54.8799,
+                "mae_255": 1.9394,
+                "pct_changed": 99.49,
+                "ssim": 0.997821,
+                "psnr_db": 42.286,
+                "uint8_survived_pct": 99.1
+              }
+            },
+            "4": {
+              "image_path": "images/sample_01_test054_adv_trained_pgd_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.970232,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 108.5004,
+                "mae_255": 3.8181,
+                "pct_changed": 99.49,
+                "ssim": 0.991319,
+                "psnr_db": 36.365,
+                "uint8_survived_pct": 99.23
+              }
+            },
+            "8": {
+              "image_path": "images/sample_01_test054_adv_trained_pgd_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.919451,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 211.6621,
+                "mae_255": 7.3576,
+                "pct_changed": 99.11,
+                "ssim": 0.966642,
+                "psnr_db": 30.561,
+                "uint8_survived_pct": 99.36
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "sample_02_test055",
+      "sample_pos": 1,
+      "test_index": 55,
+      "true_idx": 0,
+      "true_label": "Normal",
+      "clean_image_path": "images/sample_02_test055_clean.png",
+      "clean_predictions": {
+        "natural": {
+          "pred_idx": 0,
+          "pred_label": "Normal",
+          "confidence": 0.999993,
+          "correct": true
+        },
+        "adv_trained": {
+          "pred_idx": 0,
+          "pred_label": "Normal",
+          "confidence": 0.976187,
+          "correct": true
+        }
+      },
+      "variants": {
+        "natural": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_02_test055_natural_fgsm_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.999601,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.999278,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_02_test055_natural_fgsm_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.979844,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 55.9732,
+                "mae_255": 1.9987,
+                "pct_changed": 100.0,
+                "ssim": 0.997117,
+                "psnr_db": 42.114,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_02_test055_natural_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.979891,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 111.8794,
+                "mae_255": 3.9936,
+                "pct_changed": 100.0,
+                "ssim": 0.988608,
+                "psnr_db": 36.099,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_02_test055_natural_fgsm_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999991,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 223.618,
+                "mae_255": 7.9783,
+                "pct_changed": 100.0,
+                "ssim": 0.957023,
+                "psnr_db": 30.084,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_02_test055_natural_pgd_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.999492,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.3336,
+                "mae_255": 0.964,
+                "pct_changed": 99.36,
+                "ssim": 0.999311,
+                "psnr_db": 48.34,
+                "uint8_survived_pct": 97.56
+              }
+            },
+            "2": {
+              "image_path": "images/sample_02_test055_natural_pgd_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.9519,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 53.6298,
+                "mae_255": 1.8788,
+                "pct_changed": 99.23,
+                "ssim": 0.997347,
+                "psnr_db": 42.486,
+                "uint8_survived_pct": 98.46
+              }
+            },
+            "4": {
+              "image_path": "images/sample_02_test055_natural_pgd_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999017,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 105.4802,
+                "mae_255": 3.6608,
+                "pct_changed": 99.23,
+                "ssim": 0.990033,
+                "psnr_db": 36.611,
+                "uint8_survived_pct": 99.1
+              }
+            },
+            "8": {
+              "image_path": "images/sample_02_test055_natural_pgd_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 203.0387,
+                "mae_255": 6.9435,
+                "pct_changed": 98.72,
+                "ssim": 0.964452,
+                "psnr_db": 30.922,
+                "uint8_survived_pct": 98.97
+              }
+            }
+          }
+        },
+        "adv_trained": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_02_test055_adv_trained_fgsm_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.969986,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.999316,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_02_test055_adv_trained_fgsm_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.962451,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.997247,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_02_test055_adv_trained_fgsm_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.942917,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 111.9151,
+                "mae_255": 3.9962,
+                "pct_changed": 100.0,
+                "ssim": 0.988972,
+                "psnr_db": 36.096,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_02_test055_adv_trained_fgsm_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.888093,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 223.5486,
+                "mae_255": 7.977,
+                "pct_changed": 100.0,
+                "ssim": 0.957465,
+                "psnr_db": 30.087,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_02_test055_adv_trained_pgd_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.96991,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.6392,
+                "mae_255": 0.9808,
+                "pct_changed": 99.74,
+                "ssim": 0.999347,
+                "psnr_db": 48.243,
+                "uint8_survived_pct": 98.47
+              }
+            },
+            "2": {
+              "image_path": "images/sample_02_test055_adv_trained_pgd_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.962047,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 54.8181,
+                "mae_255": 1.9372,
+                "pct_changed": 99.87,
+                "ssim": 0.997431,
+                "psnr_db": 42.295,
+                "uint8_survived_pct": 98.34
+              }
+            },
+            "4": {
+              "image_path": "images/sample_02_test055_adv_trained_pgd_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.940654,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 107.6526,
+                "mae_255": 3.7806,
+                "pct_changed": 99.36,
+                "ssim": 0.990006,
+                "psnr_db": 36.433,
+                "uint8_survived_pct": 99.74
+              }
+            },
+            "8": {
+              "image_path": "images/sample_02_test055_adv_trained_pgd_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.869304,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 209.0635,
+                "mae_255": 7.2438,
+                "pct_changed": 99.36,
+                "ssim": 0.964446,
+                "psnr_db": 30.668,
+                "uint8_survived_pct": 99.1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "sample_03_test058",
+      "sample_pos": 2,
+      "test_index": 58,
+      "true_idx": 0,
+      "true_label": "Normal",
+      "clean_image_path": "images/sample_03_test058_clean.png",
+      "clean_predictions": {
+        "natural": {
+          "pred_idx": 0,
+          "pred_label": "Normal",
+          "confidence": 0.999995,
+          "correct": true
+        },
+        "adv_trained": {
+          "pred_idx": 1,
+          "pred_label": "Pneumonia",
+          "confidence": 0.822151,
+          "correct": false
+        }
+      },
+      "variants": {
+        "natural": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_03_test058_natural_fgsm_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.998442,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.9821,
+                "mae_255": 0.9987,
+                "pct_changed": 99.87,
+                "ssim": 0.999357,
+                "psnr_db": 48.136,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_03_test058_natural_fgsm_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.729985,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 55.9643,
+                "mae_255": 1.9974,
+                "pct_changed": 99.87,
+                "ssim": 0.997428,
+                "psnr_db": 42.116,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_03_test058_natural_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999384,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 111.9285,
+                "mae_255": 3.9949,
+                "pct_changed": 99.87,
+                "ssim": 0.989787,
+                "psnr_db": 36.095,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_03_test058_natural_fgsm_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999999,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 223.77,
+                "mae_255": 7.986,
+                "pct_changed": 99.87,
+                "ssim": 0.960545,
+                "psnr_db": 30.078,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_03_test058_natural_pgd_eps1.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.997967,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.2981,
+                "mae_255": 0.9641,
+                "pct_changed": 99.36,
+                "ssim": 0.999388,
+                "psnr_db": 48.351,
+                "uint8_survived_pct": 97.69
+              }
+            },
+            "2": {
+              "image_path": "images/sample_03_test058_natural_pgd_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.506545,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 53.898,
+                "mae_255": 1.8894,
+                "pct_changed": 99.36,
+                "ssim": 0.997603,
+                "psnr_db": 42.443,
+                "uint8_survived_pct": 97.56
+              }
+            },
+            "4": {
+              "image_path": "images/sample_03_test058_natural_pgd_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999954,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 104.6493,
+                "mae_255": 3.6133,
+                "pct_changed": 98.34,
+                "ssim": 0.990997,
+                "psnr_db": 36.679,
+                "uint8_survived_pct": 98.83
+              }
+            },
+            "8": {
+              "image_path": "images/sample_03_test058_natural_pgd_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 198.2892,
+                "mae_255": 6.7321,
+                "pct_changed": 98.85,
+                "ssim": 0.968263,
+                "psnr_db": 31.128,
+                "uint8_survived_pct": 99.23
+              }
+            }
+          }
+        },
+        "adv_trained": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_03_test058_adv_trained_fgsm_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.899905,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.999391,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_03_test058_adv_trained_fgsm_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.947985,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.997547,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_03_test058_adv_trained_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.986823,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 112.0,
+                "mae_255": 4.0,
+                "pct_changed": 100.0,
+                "ssim": 0.990093,
+                "psnr_db": 36.09,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_03_test058_adv_trained_fgsm_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.998838,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 223.9129,
+                "mae_255": 7.9962,
+                "pct_changed": 100.0,
+                "ssim": 0.96036,
+                "psnr_db": 30.072,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_03_test058_adv_trained_pgd_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.900942,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.5377,
+                "mae_255": 0.9771,
+                "pct_changed": 100.0,
+                "ssim": 0.999419,
+                "psnr_db": 48.275,
+                "uint8_survived_pct": 98.21
+              }
+            },
+            "2": {
+              "image_path": "images/sample_03_test058_adv_trained_pgd_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.950648,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 54.6567,
+                "mae_255": 1.9303,
+                "pct_changed": 99.74,
+                "ssim": 0.997713,
+                "psnr_db": 42.321,
+                "uint8_survived_pct": 98.34
+              }
+            },
+            "4": {
+              "image_path": "images/sample_03_test058_adv_trained_pgd_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.990014,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 107.3446,
+                "mae_255": 3.7631,
+                "pct_changed": 99.49,
+                "ssim": 0.991055,
+                "psnr_db": 36.458,
+                "uint8_survived_pct": 99.23
+              }
+            },
+            "8": {
+              "image_path": "images/sample_03_test058_adv_trained_pgd_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999629,
+              "correct": false,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 209.3101,
+                "mae_255": 7.2563,
+                "pct_changed": 99.49,
+                "ssim": 0.966299,
+                "psnr_db": 30.658,
+                "uint8_survived_pct": 99.36
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "sample_11_test121",
+      "sample_pos": 10,
+      "test_index": 121,
+      "true_idx": 1,
+      "true_label": "Pneumonia",
+      "clean_image_path": "images/sample_11_test121_clean.png",
+      "clean_predictions": {
+        "natural": {
+          "pred_idx": 1,
+          "pred_label": "Pneumonia",
+          "confidence": 1.0,
+          "correct": true
+        },
+        "adv_trained": {
+          "pred_idx": 1,
+          "pred_label": "Pneumonia",
+          "confidence": 0.999969,
+          "correct": true
+        }
+      },
+      "variants": {
+        "natural": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_11_test121_natural_fgsm_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999997,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.997948,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_11_test121_natural_fgsm_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.99996,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.991886,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_11_test121_natural_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.921841,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 112.0,
+                "mae_255": 4.0,
+                "pct_changed": 100.0,
+                "ssim": 0.968958,
+                "psnr_db": 36.09,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_11_test121_natural_fgsm_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.999999,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 224.0,
+                "mae_255": 8.0,
+                "pct_changed": 100.0,
+                "ssim": 0.893306,
+                "psnr_db": 30.069,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_11_test121_natural_pgd_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999997,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.0906,
+                "mae_255": 0.95,
+                "pct_changed": 99.11,
+                "ssim": 0.998098,
+                "psnr_db": 48.418,
+                "uint8_survived_pct": 95.88
+              }
+            },
+            "2": {
+              "image_path": "images/sample_11_test121_natural_pgd_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999914,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 53.4585,
+                "mae_255": 1.8647,
+                "pct_changed": 98.85,
+                "ssim": 0.992754,
+                "psnr_db": 42.514,
+                "uint8_survived_pct": 97.29
+              }
+            },
+            "4": {
+              "image_path": "images/sample_11_test121_natural_pgd_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.873215,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 106.9616,
+                "mae_255": 3.7355,
+                "pct_changed": 98.85,
+                "ssim": 0.971718,
+                "psnr_db": 36.489,
+                "uint8_survived_pct": 99.48
+              }
+            },
+            "8": {
+              "image_path": "images/sample_11_test121_natural_pgd_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 208.809,
+                "mae_255": 7.2519,
+                "pct_changed": 99.11,
+                "ssim": 0.904693,
+                "psnr_db": 30.679,
+                "uint8_survived_pct": 99.87
+              }
+            }
+          }
+        },
+        "adv_trained": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_11_test121_adv_trained_fgsm_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999934,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.998135,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_11_test121_adv_trained_fgsm_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999859,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.992748,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_11_test121_adv_trained_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999367,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 112.0,
+                "mae_255": 4.0,
+                "pct_changed": 100.0,
+                "ssim": 0.973031,
+                "psnr_db": 36.09,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_11_test121_adv_trained_fgsm_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.986835,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 224.0,
+                "mae_255": 8.0,
+                "pct_changed": 100.0,
+                "ssim": 0.910266,
+                "psnr_db": 30.069,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_11_test121_adv_trained_pgd_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999933,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.6217,
+                "mae_255": 0.9807,
+                "pct_changed": 100.0,
+                "ssim": 0.998185,
+                "psnr_db": 48.249,
+                "uint8_survived_pct": 98.09
+              }
+            },
+            "2": {
+              "image_path": "images/sample_11_test121_adv_trained_pgd_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999848,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 54.854,
+                "mae_255": 1.9374,
+                "pct_changed": 99.11,
+                "ssim": 0.99318,
+                "psnr_db": 42.29,
+                "uint8_survived_pct": 99.23
+              }
+            },
+            "4": {
+              "image_path": "images/sample_11_test121_adv_trained_pgd_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999107,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 108.2586,
+                "mae_255": 3.8008,
+                "pct_changed": 99.11,
+                "ssim": 0.976016,
+                "psnr_db": 36.385,
+                "uint8_survived_pct": 99.61
+              }
+            },
+            "8": {
+              "image_path": "images/sample_11_test121_adv_trained_pgd_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.941204,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 214.9604,
+                "mae_255": 7.5218,
+                "pct_changed": 99.23,
+                "ssim": 0.913255,
+                "psnr_db": 30.427,
+                "uint8_survived_pct": 99.87
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "sample_12_test241",
+      "sample_pos": 11,
+      "test_index": 241,
+      "true_idx": 1,
+      "true_label": "Pneumonia",
+      "clean_image_path": "images/sample_12_test241_clean.png",
+      "clean_predictions": {
+        "natural": {
+          "pred_idx": 1,
+          "pred_label": "Pneumonia",
+          "confidence": 0.999455,
+          "correct": true
+        },
+        "adv_trained": {
+          "pred_idx": 1,
+          "pred_label": "Pneumonia",
+          "confidence": 0.999165,
+          "correct": true
+        }
+      },
+      "variants": {
+        "natural": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_12_test241_natural_fgsm_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.94761,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.998027,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_12_test241_natural_fgsm_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.863354,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.992221,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_12_test241_natural_fgsm_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.999946,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 112.0,
+                "mae_255": 4.0,
+                "pct_changed": 100.0,
+                "ssim": 0.970213,
+                "psnr_db": 36.09,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_12_test241_natural_fgsm_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 223.8057,
+                "mae_255": 7.9911,
+                "pct_changed": 100.0,
+                "ssim": 0.895525,
+                "psnr_db": 30.077,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_12_test241_natural_pgd_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.923524,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.2325,
+                "mae_255": 0.9595,
+                "pct_changed": 99.36,
+                "ssim": 0.998127,
+                "psnr_db": 48.372,
+                "uint8_survived_pct": 97.3
+              }
+            },
+            "2": {
+              "image_path": "images/sample_12_test241_natural_pgd_eps2.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.968162,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 53.7799,
+                "mae_255": 1.884,
+                "pct_changed": 99.49,
+                "ssim": 0.992767,
+                "psnr_db": 42.462,
+                "uint8_survived_pct": 97.56
+              }
+            },
+            "4": {
+              "image_path": "images/sample_12_test241_natural_pgd_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 105.0569,
+                "mae_255": 3.6485,
+                "pct_changed": 98.72,
+                "ssim": 0.973476,
+                "psnr_db": 36.645,
+                "uint8_survived_pct": 99.61
+              }
+            },
+            "8": {
+              "image_path": "images/sample_12_test241_natural_pgd_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 203.347,
+                "mae_255": 6.9632,
+                "pct_changed": 98.72,
+                "ssim": 0.908586,
+                "psnr_db": 30.909,
+                "uint8_survived_pct": 99.1
+              }
+            }
+          }
+        },
+        "adv_trained": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_12_test241_adv_trained_fgsm_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.998251,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.998158,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_12_test241_adv_trained_fgsm_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.996571,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.992729,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_12_test241_adv_trained_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.988324,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 112.0,
+                "mae_255": 4.0,
+                "pct_changed": 100.0,
+                "ssim": 0.972024,
+                "psnr_db": 36.09,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_12_test241_adv_trained_fgsm_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.91375,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 223.8928,
+                "mae_255": 7.9949,
+                "pct_changed": 100.0,
+                "ssim": 0.900471,
+                "psnr_db": 30.073,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_12_test241_adv_trained_pgd_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.998207,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.5895,
+                "mae_255": 0.9777,
+                "pct_changed": 99.36,
+                "ssim": 0.998224,
+                "psnr_db": 48.259,
+                "uint8_survived_pct": 98.84
+              }
+            },
+            "2": {
+              "image_path": "images/sample_12_test241_adv_trained_pgd_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.996248,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 54.9107,
+                "mae_255": 1.9435,
+                "pct_changed": 99.74,
+                "ssim": 0.992977,
+                "psnr_db": 42.281,
+                "uint8_survived_pct": 98.85
+              }
+            },
+            "4": {
+              "image_path": "images/sample_12_test241_adv_trained_pgd_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.984477,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 108.7931,
+                "mae_255": 3.827,
+                "pct_changed": 99.11,
+                "ssim": 0.97361,
+                "psnr_db": 36.342,
+                "uint8_survived_pct": 99.87
+              }
+            },
+            "8": {
+              "image_path": "images/sample_12_test241_adv_trained_pgd_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.811573,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 216.9058,
+                "mae_255": 7.6492,
+                "pct_changed": 99.74,
+                "ssim": 0.905473,
+                "psnr_db": 30.349,
+                "uint8_survived_pct": 99.74
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "sample_id": "sample_13_test260",
+      "sample_pos": 12,
+      "test_index": 260,
+      "true_idx": 1,
+      "true_label": "Pneumonia",
+      "clean_image_path": "images/sample_13_test260_clean.png",
+      "clean_predictions": {
+        "natural": {
+          "pred_idx": 1,
+          "pred_label": "Pneumonia",
+          "confidence": 0.999999,
+          "correct": true
+        },
+        "adv_trained": {
+          "pred_idx": 1,
+          "pred_label": "Pneumonia",
+          "confidence": 0.999985,
+          "correct": true
+        }
+      },
+      "variants": {
+        "natural": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_13_test260_natural_fgsm_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999978,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.997697,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_13_test260_natural_fgsm_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.995578,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.990922,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_13_test260_natural_fgsm_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.999547,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 112.0,
+                "mae_255": 4.0,
+                "pct_changed": 100.0,
+                "ssim": 0.965396,
+                "psnr_db": 36.09,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_13_test260_natural_fgsm_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 224.0,
+                "mae_255": 8.0,
+                "pct_changed": 100.0,
+                "ssim": 0.881211,
+                "psnr_db": 30.069,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_13_test260_natural_pgd_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999973,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.4439,
+                "mae_255": 0.971,
+                "pct_changed": 99.62,
+                "ssim": 0.997811,
+                "psnr_db": 48.305,
+                "uint8_survived_pct": 97.57
+              }
+            },
+            "2": {
+              "image_path": "images/sample_13_test260_natural_pgd_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.980235,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 54.1084,
+                "mae_255": 1.901,
+                "pct_changed": 99.49,
+                "ssim": 0.991598,
+                "psnr_db": 42.409,
+                "uint8_survived_pct": 98.21
+              }
+            },
+            "4": {
+              "image_path": "images/sample_13_test260_natural_pgd_eps4.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 0.999994,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 107.093,
+                "mae_255": 3.7538,
+                "pct_changed": 99.36,
+                "ssim": 0.968586,
+                "psnr_db": 36.479,
+                "uint8_survived_pct": 99.49
+              }
+            },
+            "8": {
+              "image_path": "images/sample_13_test260_natural_pgd_eps8.png",
+              "pred_idx": 0,
+              "pred_label": "Normal",
+              "confidence": 1.0,
+              "correct": false,
+              "fooled": true,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 207.9782,
+                "mae_255": 7.1792,
+                "pct_changed": 98.34,
+                "ssim": 0.897851,
+                "psnr_db": 30.714,
+                "uint8_survived_pct": 99.22
+              }
+            }
+          }
+        },
+        "adv_trained": {
+          "fgsm": {
+            "1": {
+              "image_path": "images/sample_13_test260_adv_trained_fgsm_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999972,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 28.0,
+                "mae_255": 1.0,
+                "pct_changed": 100.0,
+                "ssim": 0.997842,
+                "psnr_db": 48.131,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "2": {
+              "image_path": "images/sample_13_test260_adv_trained_fgsm_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999948,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 56.0,
+                "mae_255": 2.0,
+                "pct_changed": 100.0,
+                "ssim": 0.991516,
+                "psnr_db": 42.11,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "4": {
+              "image_path": "images/sample_13_test260_adv_trained_fgsm_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999837,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 112.0,
+                "mae_255": 4.0,
+                "pct_changed": 100.0,
+                "ssim": 0.967768,
+                "psnr_db": 36.09,
+                "uint8_survived_pct": 100.0
+              }
+            },
+            "8": {
+              "image_path": "images/sample_13_test260_adv_trained_fgsm_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.998735,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 224.0,
+                "mae_255": 8.0,
+                "pct_changed": 100.0,
+                "ssim": 0.889451,
+                "psnr_db": 30.069,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          },
+          "pgd": {
+            "1": {
+              "image_path": "images/sample_13_test260_adv_trained_pgd_eps1.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999971,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 1.0,
+                "l2_255": 27.6191,
+                "mae_255": 0.9814,
+                "pct_changed": 99.87,
+                "ssim": 0.997869,
+                "psnr_db": 48.25,
+                "uint8_survived_pct": 98.47
+              }
+            },
+            "2": {
+              "image_path": "images/sample_13_test260_adv_trained_pgd_eps2.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999946,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 2.0,
+                "l2_255": 54.6455,
+                "mae_255": 1.9251,
+                "pct_changed": 99.11,
+                "ssim": 0.991994,
+                "psnr_db": 42.323,
+                "uint8_survived_pct": 98.71
+              }
+            },
+            "4": {
+              "image_path": "images/sample_13_test260_adv_trained_pgd_eps4.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.999783,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 4.0,
+                "l2_255": 108.4124,
+                "mae_255": 3.8205,
+                "pct_changed": 99.74,
+                "ssim": 0.969012,
+                "psnr_db": 36.372,
+                "uint8_survived_pct": 99.74
+              }
+            },
+            "8": {
+              "image_path": "images/sample_13_test260_adv_trained_pgd_eps8.png",
+              "pred_idx": 1,
+              "pred_label": "Pneumonia",
+              "confidence": 0.995348,
+              "correct": true,
+              "fooled": false,
+              "metrics": {
+                "linf_255": 8.0,
+                "l2_255": 214.7926,
+                "mae_255": 7.531,
+                "pct_changed": 98.85,
+                "ssim": 0.893461,
+                "psnr_db": 30.434,
+                "uint8_survived_pct": 100.0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

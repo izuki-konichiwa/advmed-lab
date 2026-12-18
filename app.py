@@ -1,4 +1,4 @@
-"""AdvMed Lab — Interactive Gradio Web App (MVP + Change Inspector, Stage 5)."""
+"""AdvMed Lab — Interactive Gradio Web App (MVP + Change Inspector + Grad-CAM & Gallery)."""
 
 from __future__ import annotations
 
@@ -11,9 +11,15 @@ from typing import Any
 import gradio as gr
 import numpy as np
 import torch
+from PIL import Image
 
 from src.attacks import DEMO_MAX_PGD_STEPS, WEAK_ATTACK_NOTE, generate_adversarial_examples
 from src.data import CLASS_NAMES
+from src.gradcam import (
+    build_gradcam_comparison_figure,
+    compute_gradcam,
+    render_gradcam_overlay,
+)
 from src.metrics import compute_perturbation_metrics
 from src.models import NormalizedResNet18, load_checkpoint
 from src.results_viz import build_accuracy_vs_epsilon_figure, build_benchmark_table_rows
@@ -25,6 +31,7 @@ from src.utils import (
     get_top_changed_pixels,
     inspect_pixel,
     load_curated_test_samples,
+    load_json,
     make_difference_heatmap_array,
     make_magnified_noise_array,
     tensor_to_display_array,
@@ -168,6 +175,17 @@ class AdvMedService:
         self.precomputed_plot = self._safe_build_plot()
         self.precomputed_rows = self._safe_build_rows()
         self.loaded_results_label = self._detect_results_source()
+
+        self.gallery_dir = Path("assets/gallery")
+        gallery_json = self.gallery_dir / "gallery_metadata.json"
+        self.gallery_meta = load_json(gallery_json) if gallery_json.exists() else None
+        self.gallery_samples_by_label: dict[str, dict[str, Any]] = {}
+        self.gallery_choices: list[str] = []
+        if self.gallery_meta:
+            for item in self.gallery_meta.get("samples", []):
+                lbl = f"{item['sample_id']} — True: {item['true_label']}"
+                self.gallery_choices.append(lbl)
+                self.gallery_samples_by_label[lbl] = item
 
     def _detect_results_source(self) -> str:
         if self.multi_seed_path.exists():
@@ -642,6 +660,145 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
         )
         return paths, note
 
+    def run_gradcam_view(
+        sample_choice: str,
+        model_label: str,
+        attack_label: str,
+        eps_255: int,
+    ) -> tuple[np.ndarray | None, np.ndarray | None, Any, str]:
+        try:
+            pos = svc.choice_to_pos.get(sample_choice, 0)
+            model_key = MODEL_KEY_BY_LABEL[model_label]
+            attack_key = ATTACK_KEY_BY_LABEL[attack_label]
+            res = svc.evaluate_sample(pos, model_key, attack_key, int(eps_255))
+            model = svc.models[model_key]
+
+            clean_cam, c_cls, c_conf = compute_gradcam(model, res["clean_tensor"])
+            adv_cam, a_cls, a_conf = compute_gradcam(model, res["adv_tensor"])
+            clean_overlay = render_gradcam_overlay(
+                res["clean_tensor"], clean_cam, scale=DISPLAY_SCALE
+            )
+            adv_overlay = render_gradcam_overlay(
+                res["adv_tensor"], adv_cam, scale=DISPLAY_SCALE
+            )
+
+            clean_title = f"Original: {CLASS_NAMES[c_cls]} ({c_conf * 100:.1f}%)"
+            adv_title = f"Attacked: {CLASS_NAMES[a_cls]} ({a_conf * 100:.1f}%)"
+            fig = build_gradcam_comparison_figure(
+                res["clean_tensor"],
+                res["adv_tensor"],
+                clean_cam,
+                adv_cam,
+                clean_title,
+                adv_title,
+            )
+
+            mean_shift = float(np.mean(np.abs(adv_cam - clean_cam)))
+            max_shift = float(np.max(np.abs(adv_cam - clean_cam)))
+            flipped_txt = (
+                "The model's prediction **flipped**—notice how red/yellow Grad-CAM hotspots "
+                "shifted to different image regions."
+                if c_cls != a_cls
+                else "The model kept the same prediction; compare how strongly attention shifted "
+                "between the lung fields and background."
+            )
+            summary = (
+                f"### Grad-CAM Attention Analysis ({model_label})\n"
+                f"- **True Label:** {res['true_label']} | **Before:** {clean_title} | "
+                f"**After:** {adv_title}\n"
+                f"- **Spatial Attention Shift:** Mean |ΔCAM| = `{mean_shift:.3f}`, "
+                f"Max |ΔCAM| = `{max_shift:.3f}` (on [0, 1] heatmap scale).\n"
+                f"- {flipped_txt}"
+            )
+            return clean_overlay, adv_overlay, fig, summary
+        except Exception as exc:
+            return None, None, None, f"Grad-CAM error: {exc}"
+
+    def _load_gallery_png(rel_path: str) -> np.ndarray | None:
+        p = svc.gallery_dir / rel_path
+        if not p.exists():
+            return None
+        pil = Image.open(p).convert("RGB")
+        w, h = pil.size
+        pil = pil.resize(
+            (w * DISPLAY_SCALE, h * DISPLAY_SCALE), resample=Image.Resampling.NEAREST
+        )
+        return np.asarray(pil)
+
+    def run_gallery_view(
+        gallery_choice: str,
+        model_label: str,
+        attack_label: str,
+    ) -> tuple[
+        np.ndarray | None,
+        np.ndarray | None,
+        np.ndarray | None,
+        np.ndarray | None,
+        np.ndarray | None,
+        list[list[str]],
+        str,
+    ]:
+        if not svc.gallery_meta or gallery_choice not in svc.gallery_samples_by_label:
+            return (
+                None,
+                None,
+                None,
+                None,
+                None,
+                [],
+                "Pre-computed gallery not found. Run `python scripts/make_gallery.py`.",
+            )
+
+        item = svc.gallery_samples_by_label[gallery_choice]
+        model_key = MODEL_KEY_BY_LABEL[model_label]
+        attack_key = ATTACK_KEY_BY_LABEL[attack_label]
+
+        clean_img = _load_gallery_png(item["clean_image_path"])
+        c_info = item["clean_predictions"][model_key]
+        rows: list[list[str]] = [
+            [
+                "0 / 255 (Clean)",
+                c_info["pred_label"],
+                f"{c_info['confidence'] * 100:.1f}%",
+                "✓ Correct" if c_info["correct"] else "✗ Wrong",
+                "0.00",
+                "0.00",
+                "1.0000",
+                "∞",
+            ]
+        ]
+
+        eps_imgs: list[np.ndarray | None] = []
+        variants = item["variants"][model_key][attack_key]
+        for eps in ("1", "2", "4", "8"):
+            v = variants[eps]
+            eps_imgs.append(_load_gallery_png(v["image_path"]))
+            status = (
+                "✓ Still Correct"
+                if v["correct"]
+                else ("⚠ Fooled (Wrong)" if v["fooled"] else "✗ Wrong")
+            )
+            m = v["metrics"]
+            rows.append(
+                [
+                    f"{eps} / 255",
+                    v["pred_label"],
+                    f"{v['confidence'] * 100:.1f}%",
+                    status,
+                    f"{m['linf_255']:.2f}",
+                    f"{m['l2_255']:.2f}",
+                    f"{m['ssim']:.4f}",
+                    f"{m['psnr_db']:.2f}",
+                ]
+            )
+
+        header = (
+            f"**Gallery Sample:** `{item['sample_id']}` (True: **{item['true_label']}**) | "
+            f"**Model:** {model_label} | **Attack:** {attack_label} (20-step PGD / 1-step FGSM, "
+            "pre-computed in `assets/gallery/gallery_metadata.json`)"
+        )
+        return clean_img, eps_imgs[0], eps_imgs[1], eps_imgs[2], eps_imgs[3], rows, header
+
     def toggle_stress_epsilon(unlock_stress: bool, current_eps: int) -> Any:
         new_max = 64 if unlock_stress else 8
         new_val = min(int(current_eps), new_max)
@@ -833,7 +990,105 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
                     label="Downloadable Image Pair & Float Arrays",
                 )
 
-            with gr.Tab("3. Benchmarks & Results"):
+            with gr.Tab("3. Grad-CAM Attention"):
+                gr.Markdown(
+                    "### Where Is the AI Looking Before vs. After the Attack?\n"
+                    "Uses **Grad-CAM** on ResNet-18's final convolutional block (`layer4`) "
+                    "to highlight regions driving the current prediction (uses the sample, "
+                    "model, attack, and epsilon selected in **Tab 1**)."
+                )
+                gradcam_summary_md = gr.Markdown("")
+                with gr.Row():
+                    gradcam_clean_img = gr.Image(
+                        label="Original X-Ray + Grad-CAM",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                        buttons=["fullscreen"],
+                    )
+                    gradcam_adv_img = gr.Image(
+                        label="Attacked X-Ray + Grad-CAM",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                        buttons=["fullscreen"],
+                    )
+                gradcam_fig_plot = gr.Plot(
+                    format="png",
+                    label="Grad-CAM Spatial Attention & Shift Map",
+                )
+
+            with gr.Tab("4. Paired Gallery"):
+                gr.Markdown(
+                    "### Pre-Computed Paired Gallery (`eps = 1, 2, 4, 8 / 255`)\n"
+                    "Browse pre-computed lossless PNG pairs and exact metadata saved by "
+                    "`scripts/make_gallery.py` (`PGD-20` & `FGSM` across both models)."
+                )
+                with gr.Row():
+                    gal_sample_dd = gr.Dropdown(
+                        choices=svc.gallery_choices,
+                        value=svc.gallery_choices[0] if svc.gallery_choices else None,
+                        label="Gallery Sample",
+                    )
+                    gal_model_radio = gr.Radio(
+                        choices=list(MODEL_LABELS.values()),
+                        value=MODEL_LABELS["natural"],
+                        label="Model",
+                    )
+                    gal_attack_radio = gr.Radio(
+                        choices=list(ATTACK_LABELS.values()),
+                        value=ATTACK_LABELS["pgd"],
+                        label="Attack",
+                    )
+                gal_header_md = gr.Markdown("")
+                with gr.Row():
+                    gal_clean_img = gr.Image(
+                        label="Original (0/255)",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                    )
+                    gal_eps1_img = gr.Image(
+                        label="eps = 1/255",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                    )
+                    gal_eps2_img = gr.Image(
+                        label="eps = 2/255",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                    )
+                    gal_eps4_img = gr.Image(
+                        label="eps = 4/255",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                    )
+                    gal_eps8_img = gr.Image(
+                        label="eps = 8/255",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                    )
+                gal_meta_df = gr.Dataframe(
+                    headers=[
+                        "Epsilon",
+                        "Predicted",
+                        "Confidence",
+                        "Outcome",
+                        "L-inf (/255)",
+                        "L2 (/255)",
+                        "SSIM",
+                        "PSNR (dB)",
+                    ],
+                    interactive=False,
+                    wrap=True,
+                    label="Pre-Computed Gallery Predictions & Metrics",
+                )
+
+            with gr.Tab("5. Benchmarks & Results"):
                 gr.Markdown(
                     "### Measured Robustness on Official PneumoniaMNIST Test Split (`n=624`)\n"
                     f"All numbers and curves are loaded from `{svc.loaded_results_label}` "
@@ -861,7 +1116,7 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
                     label="Full Evaluation Table (Loaded from JSON)",
                 )
 
-            with gr.Tab("4. About"):
+            with gr.Tab("6. About"):
                 gr.Markdown(
                     """
 ### What is an adversarial example?
@@ -903,7 +1158,7 @@ longer on GPU) and a small drop in clean accuracy.
 """
                 )
 
-            with gr.Tab("5. Disclaimer, Limitations & Ethics"):
+            with gr.Tab("7. Disclaimer, Limitations & Ethics"):
                 gr.Markdown(
                     f"""
 ### Medical & Research Disclaimer
@@ -999,9 +1254,29 @@ commit insurance fraud, or tamper with patient records is harmful and illegal.
 
         compare_btn.click(fn=compare_both_models, inputs=compare_inputs, outputs=compare_outputs)
 
+        gradcam_outputs = [gradcam_clean_img, gradcam_adv_img, gradcam_fig_plot, gradcam_summary_md]
+        for ctrl in attack_inputs:
+            ctrl.change(fn=run_gradcam_view, inputs=attack_inputs, outputs=gradcam_outputs)
+        run_btn.click(fn=run_gradcam_view, inputs=attack_inputs, outputs=gradcam_outputs)
+
+        gallery_inputs = [gal_sample_dd, gal_model_radio, gal_attack_radio]
+        gallery_outputs = [
+            gal_clean_img,
+            gal_eps1_img,
+            gal_eps2_img,
+            gal_eps4_img,
+            gal_eps8_img,
+            gal_meta_df,
+            gal_header_md,
+        ]
+        for ctrl in gallery_inputs:
+            ctrl.change(fn=run_gallery_view, inputs=gallery_inputs, outputs=gallery_outputs)
+
         demo.load(fn=run_single_attack, inputs=attack_inputs, outputs=attack_outputs)
         demo.load(fn=compare_both_models, inputs=compare_inputs, outputs=compare_outputs)
         demo.load(fn=run_change_inspector, inputs=inspector_inputs, outputs=inspector_outputs)
+        demo.load(fn=run_gradcam_view, inputs=attack_inputs, outputs=gradcam_outputs)
+        demo.load(fn=run_gallery_view, inputs=gallery_inputs, outputs=gallery_outputs)
 
     return demo, svc
 

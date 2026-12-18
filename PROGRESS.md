@@ -107,4 +107,21 @@
 - Live Gradio server probe (`127.0.0.1:7866`): returned **HTTP 200** (`has_inspector: True`).
 
 ### Open Issues / Notes
-- Next: Stage 6 (pre-computed paired gallery with metadata JSON + Grad-CAM heatmaps).
+- Next: Stage 7 (paper-claim experiments, `docs/paper_claims.md`, `docs/technical_report.md`).
+
+## Stage 6: Paired Gallery & Grad-CAM Attention Heatmaps
+### Done
+- Implemented `src/gradcam.py`: PyTorch-native Grad-CAM on `model.backbone.layer4[-1]` (`eval()` enforced, hooks cleaned up in `try/finally`), `render_gradcam_overlay`, and `build_gradcam_comparison_figure` (Original vs. Attacked Grad-CAM + Attention Shift).
+- Implemented `scripts/make_gallery.py`: pre-computes balanced test samples across `FGSM` & `PGD-20` (`eps = 1, 2, 4, 8 / 255`) against both `Natural` and `Adv-Trained` models, saving lossless PNGs and `assets/gallery/gallery_metadata.json` (true labels, predictions, confidences, fooled flags, `L-inf`, `L2`, `MAE`, `SSIM`, `PSNR`, 8-bit survival).
+- Generated the gallery: `6` samples (`3` Normal, `3` Pneumonia) and `96` attacked variants (`assets/gallery/`).
+- Updated `app.py`: added **Tab 3: Grad-CAM Attention** (live Original vs. Attacked overlays + attention shift figure) and **Tab 4: Paired Gallery** (instant browsing of pre-computed pairs + metadata table).
+- Added `tests/test_stage6.py`: tests Grad-CAM shape/`[0, 1]`/`eval()`/no hook leaks, gallery generator, and Stage 6 UI loading.
+
+### Verified
+- `scripts/make_gallery.py --per-class 3`: built `6` samples, `96` attacked variants -> `assets/gallery/gallery_metadata.json`.
+- `ruff check .`: **All checks passed!**
+- `pytest -v`: **29 passed** (Stages 1–6).
+- Live Gradio server probe (`127.0.0.1:7867`): returned **HTTP 200** (`has_gradcam: True`, `has_gallery: True`).
+
+### Open Issues / Notes
+- Next: Stage 7 (paper-claim experiments, `docs/paper_claims.md`, `docs/technical_report.md`).
