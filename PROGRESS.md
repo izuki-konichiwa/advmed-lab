@@ -92,4 +92,19 @@
 - Live Gradio server smoke test (`127.0.0.1:7865`): returned **HTTP 200** (`has_title: True`, 374,122 bytes).
 
 ### Open Issues / Notes
-- Change Inspector (heatmap toggle, pixel coordinates, L2/MAE/% changed/SSIM/PSNR, pixel histogram, PNG+`.npy` export) and Grad-CAM/gallery are scheduled for Stages 5–6.
+- Grad-CAM heatmaps and paired gallery are scheduled for Stage 6.
+
+## Stage 5: Change Inspector & Perturbation Metrics
+### Done
+- Updated `src/metrics.py`: implemented `compute_perturbation_metrics` (`L-inf`, `L2`, `MAE`, `% pixels changed`, `SSIM`, `PSNR`, and `8-bit PNG survival rate`).
+- Updated `src/utils.py`: implemented `make_difference_heatmap_array` (amplified vs. true `1×` scale + selected pixel crosshair), `build_difference_heatmap_figure` (with `1/255` colorbar legend), `build_perturbation_histogram_figure`, `inspect_pixel`, `get_top_changed_pixels`, and `export_image_pair_bundle` (lossless PNGs + `float32` `.npy` arrays).
+- Updated `app.py`: added **Tab 2: Change Inspector** (clickable difference map + keyboard `(row, col)` sliders + "Jump to Max-Changed Pixel" button, amplified toggle, pixel readout card, perturbation metrics table, top-10 changed pixels table, per-pixel change histogram, lossless PNG + `.npy` export with explicit 8-bit rounding note) plus an optional mentor-demo toggle unlocking `eps` up to `64/255` for visible-noise intuition.
+- Added `tests/test_stage5.py`: manual `4×4` calculation tests for all perturbation metrics, pixel inspector checks, heatmap/histogram generation, PNG vs. `.npy` 8-bit rounding test (`0.2/255` vanishes in PNG, preserved in `.npy`), and UI build verification.
+
+### Verified
+- `ruff check .`: **All checks passed!**
+- `pytest -v`: **26 passed** (Stages 1–5).
+- Live Gradio server probe (`127.0.0.1:7866`): returned **HTTP 200** (`has_inspector: True`).
+
+### Open Issues / Notes
+- Next: Stage 6 (pre-computed paired gallery with metadata JSON + Grad-CAM heatmaps).

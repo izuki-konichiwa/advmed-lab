@@ -1,11 +1,18 @@
-"""Classification and robustness evaluation metrics."""
+"""Classification, perturbation, and image-quality evaluation metrics."""
 
 from __future__ import annotations
 
 from typing import Any
 
 import numpy as np
-from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix, roc_auc_score
+import torch
+from skimage.metrics import peak_signal_noise_ratio, structural_similarity
+from sklearn.metrics import (
+    accuracy_score,
+    balanced_accuracy_score,
+    confusion_matrix,
+    roc_auc_score,
+)
 
 
 def compute_majority_baseline(y_true: np.ndarray) -> dict[str, Any]:
@@ -60,4 +67,77 @@ def compute_classification_metrics(
         "majority_class": majority["majority_class"],
         "confusion_matrix": {"tn": tn, "fp": fp, "fn": fn, "tp": tp},
         "n_samples": int(y_true_arr.size),
+    }
+
+
+def _to_2d_float64(img: np.ndarray | torch.Tensor) -> np.ndarray:
+    """Convert a (1, H, W) or (H, W) [0, 1] array/tensor to 2D float64 ndarray."""
+    if isinstance(img, torch.Tensor):
+        arr = img.detach().cpu().numpy()
+    else:
+        arr = np.asarray(img)
+    arr2d = np.squeeze(arr).astype(np.float64)
+    if arr2d.ndim != 2:
+        raise ValueError(f"Expected 2D grayscale image after squeeze, got shape {arr2d.shape}.")
+    return arr2d
+
+
+def compute_perturbation_metrics(
+    clean: np.ndarray | torch.Tensor,
+    adv: np.ndarray | torch.Tensor,
+    eps_255: float | None = None,
+    change_tol: float = 1e-6,
+) -> dict[str, Any]:
+    """Compute exact L-inf, L2, MAE, % changed pixels, SSIM, PSNR, and 8-bit survival."""
+    clean_2d = _to_2d_float64(clean)
+    adv_2d = _to_2d_float64(adv)
+    if clean_2d.shape != adv_2d.shape:
+        raise ValueError(f"Shape mismatch: clean {clean_2d.shape} vs adv {adv_2d.shape}.")
+
+    delta = adv_2d - clean_2d
+    abs_delta = np.abs(delta)
+
+    linf_01 = float(np.max(abs_delta))
+    l2_01 = float(np.linalg.norm(delta))
+    mae_01 = float(np.mean(abs_delta))
+    mse_01 = float(np.mean(delta**2))
+
+    n_pixels = int(delta.size)
+    changed_mask = abs_delta > change_tol
+    n_changed = int(np.sum(changed_mask))
+    pct_changed = 100.0 * float(n_changed) / float(max(n_pixels, 1))
+
+    if mse_01 == 0.0:
+        psnr_db = float("inf")
+        ssim_val = 1.0
+    else:
+        psnr_db = float(peak_signal_noise_ratio(clean_2d, adv_2d, data_range=1.0))
+        min_dim = min(clean_2d.shape)
+        win_size = min(7, min_dim)
+        if win_size % 2 == 0:
+            win_size = max(3, win_size - 1)
+        ssim_val = float(
+            structural_similarity(clean_2d, adv_2d, data_range=1.0, win_size=win_size)
+        )
+
+    clean_u8 = np.clip(np.rint(clean_2d * 255.0), 0, 255).astype(np.uint8)
+    adv_u8 = np.clip(np.rint(adv_2d * 255.0), 0, 255).astype(np.uint8)
+    u8_changed = int(np.sum(clean_u8 != adv_u8))
+    uint8_survived_pct = (100.0 * float(u8_changed) / float(n_changed)) if n_changed > 0 else 100.0
+
+    return {
+        "linf_01": linf_01,
+        "linf_255": linf_01 * 255.0,
+        "eps_budget_255": float(eps_255) if eps_255 is not None else None,
+        "l2_01": l2_01,
+        "l2_255": l2_01 * 255.0,
+        "mae_01": mae_01,
+        "mae_255": mae_01 * 255.0,
+        "n_pixels": n_pixels,
+        "n_changed": n_changed,
+        "pct_changed": pct_changed,
+        "ssim": ssim_val,
+        "psnr_db": psnr_db,
+        "uint8_changed_pixels": u8_changed,
+        "uint8_survived_pct": uint8_survived_pct,
     }

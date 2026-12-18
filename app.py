@@ -1,7 +1,8 @@
-"""AdvMed Lab — Interactive Gradio Web App (MVP, Stage 4)."""
+"""AdvMed Lab — Interactive Gradio Web App (MVP + Change Inspector, Stage 5)."""
 
 from __future__ import annotations
 
+import tempfile
 from collections import OrderedDict
 from html import escape
 from pathlib import Path
@@ -13,14 +14,18 @@ import torch
 
 from src.attacks import DEMO_MAX_PGD_STEPS, WEAK_ATTACK_NOTE, generate_adversarial_examples
 from src.data import CLASS_NAMES
+from src.metrics import compute_perturbation_metrics
 from src.models import NormalizedResNet18, load_checkpoint
-from src.results_viz import (
-    build_accuracy_vs_epsilon_figure,
-    build_benchmark_table_rows,
-)
+from src.results_viz import build_accuracy_vs_epsilon_figure, build_benchmark_table_rows
 from src.utils import (
+    build_difference_heatmap_figure,
+    build_perturbation_histogram_figure,
+    export_image_pair_bundle,
     get_device,
+    get_top_changed_pixels,
+    inspect_pixel,
     load_curated_test_samples,
+    make_difference_heatmap_array,
     make_magnified_noise_array,
     tensor_to_display_array,
 )
@@ -29,6 +34,7 @@ DISCLAIMER_TEXT = (
     "Educational research demo. Not a medical device. Not for diagnosis or clinical use."
 )
 PRIVACY_TEXT = "No image uploads. No user data storage. No individual tracking."
+DISPLAY_SCALE = 8
 
 MODEL_LABELS = {
     "natural": "Natural (ResNet-18)",
@@ -149,6 +155,8 @@ class AdvMedService:
         self.samples_images = images
         self.samples_labels = labels
         self.samples_test_indices = test_indices
+        self.image_height = int(images.shape[1])
+        self.image_width = int(images.shape[2])
         self.sample_choices = [
             f"Sample {idx + 1:02d} (Test #{int(test_idx):03d}) — True: {CLASS_NAMES[int(lbl)]}"
             for idx, (lbl, test_idx) in enumerate(zip(labels, test_indices, strict=True))
@@ -196,7 +204,7 @@ class AdvMedService:
         attack_key: str,
         eps_255: int,
     ) -> dict[str, Any]:
-        """Run or retrieve a cached single-image attack and return display outputs."""
+        """Run or retrieve a cached single-image attack and compute display & metric data."""
         cache_key = (int(sample_pos), model_key, attack_key, int(eps_255))
         if cache_key in self._cache:
             self._cache.move_to_end(cache_key)
@@ -227,11 +235,14 @@ class AdvMedService:
         )
         adv_pred, adv_conf = self._predict_single(model, adv_tensor)
 
-        orig_img = tensor_to_display_array(clean_tensor[0], scale=8)
-        adv_img = tensor_to_display_array(adv_tensor[0], scale=8)
+        clean_cpu = clean_tensor[0].detach().cpu()
+        adv_cpu = adv_tensor[0].detach().cpu()
+        orig_img = tensor_to_display_array(clean_cpu, scale=DISPLAY_SCALE)
+        adv_img = tensor_to_display_array(adv_cpu, scale=DISPLAY_SCALE)
         noise_img, max_abs_255, magnification = make_magnified_noise_array(
-            clean_tensor[0], adv_tensor[0], scale=8
+            clean_cpu, adv_cpu, scale=DISPLAY_SCALE
         )
+        pert_metrics = compute_perturbation_metrics(clean_cpu, adv_cpu, eps_255=float(eps_255))
 
         result = {
             "sample_pos": sample_pos,
@@ -250,11 +261,14 @@ class AdvMedService:
             "adv_pred": adv_pred,
             "adv_label": CLASS_NAMES[adv_pred],
             "adv_conf": adv_conf,
+            "clean_tensor": clean_cpu,
+            "adv_tensor": adv_cpu,
             "orig_img": orig_img,
             "noise_img": noise_img,
             "adv_img": adv_img,
             "max_abs_255": max_abs_255,
             "magnification": magnification,
+            "perturbation_metrics": pert_metrics,
         }
 
         self._cache[cache_key] = result
@@ -322,8 +336,8 @@ def _format_plain_explanation(res: dict[str, Any]) -> str:
     if eps == 0:
         return (
             "### What is happening?\n"
-            f"- **Epsilon is 0/255 (no noise added):** The attacked image is identical to the "
-            f"original X-ray (`max pixel change = 0.00 / 255`).\n"
+            "- **Epsilon is 0/255 (no noise added):** The attacked image is identical to the "
+            "original X-ray (`max pixel change = 0.00 / 255`).\n"
             f"- The **{res['model_label']}** predicts **{clean_lbl}** "
             f"({res['clean_conf'] * 100:.1f}% confidence) for a true **{true_lbl}** scan.\n"
             "- Move the **Epsilon** slider above `0` to see how tiny pixel nudges affect the AI."
@@ -337,12 +351,19 @@ def _format_plain_explanation(res: dict[str, Any]) -> str:
         f"steps inside the `±{eps}/255` budget, making it much better at finding weak spots."
     )
 
+    visibility_note = (
+        "\n- **Stress-test mode note:** Because `eps > 8/255`, this perturbation exceeds the "
+        "standard imperceptible budget and is meant for demonstrating when noise becomes visible."
+        if eps > 8
+        else ""
+    )
+
     if clean_ok and not adv_ok:
         outcome_line = (
             f"**Result — Model was fooled:** On the untouched X-ray, the AI got it right "
             f"(**{clean_lbl}**, {res['clean_conf'] * 100:.1f}%). After changing pixels by at most "
             f"**{res['max_abs_255']:.2f} / 255** (~{pct_scale:.2f}% of full brightness), "
-            f"the scan still looks unchanged to human eyes, yet the AI flipped to **{adv_lbl}** "
+            f"the scan looks similar to human eyes, yet the AI flipped to **{adv_lbl}** "
             f"({res['adv_conf'] * 100:.1f}% confidence)."
         )
     elif clean_ok and adv_ok:
@@ -367,7 +388,72 @@ def _format_plain_explanation(res: dict[str, Any]) -> str:
         "- **Noise panel note:** Real pixel changes of `1–8 / 255` are nearly invisible, so the "
         f"middle panel is **magnified ~{res['magnification']:.0f}× for display** "
         "(blue = darkened pixel, gray = unchanged, red = brightened pixel)."
+        f"{visibility_note}"
     )
+
+
+def _format_pixel_readout_html(pixel_info: dict[str, Any]) -> str:
+    """Render accessible readout card for a single inspected (row, col) pixel."""
+    sign_str = f"{pixel_info['delta_255']:+.3f}"
+    changed_flag = abs(pixel_info["delta_255"]) > 1e-4
+    card_cls = "pred-card pred-card-wrong" if changed_flag else "pred-card"
+    u8_note = (
+        f"{pixel_info['orig_uint8']} → {pixel_info['adv_uint8']} ({pixel_info['uint8_diff']:+d})"
+    )
+    return f"""
+<div class="{card_cls}" role="region" aria-label="Inspected Pixel Details">
+  <div style="font-size:0.9rem; opacity:0.88;">
+    <strong>Inspected Pixel Coordinate:</strong> Row {pixel_info['row']}, Col {pixel_info['col']}
+  </div>
+  <div style="display:grid; grid-template-columns:repeat(4, minmax(110px, 1fr));
+              gap:8px; margin-top:8px;">
+    <div>
+      <div style="font-size:0.78rem; opacity:0.8;">Original (/255)</div>
+      <div style="font-size:1.15rem; font-weight:700;">{pixel_info['orig_255']:.2f}</div>
+      <div style="font-size:0.75rem; opacity:0.75;">float: {pixel_info['orig_01']:.4f}</div>
+    </div>
+    <div>
+      <div style="font-size:0.78rem; opacity:0.8;">Attacked (/255)</div>
+      <div style="font-size:1.15rem; font-weight:700;">{pixel_info['adv_255']:.2f}</div>
+      <div style="font-size:0.75rem; opacity:0.75;">float: {pixel_info['adv_01']:.4f}</div>
+    </div>
+    <div>
+      <div style="font-size:0.78rem; opacity:0.8;">Signed Change (1/255)</div>
+      <div style="font-size:1.15rem; font-weight:700;">{sign_str}</div>
+      <div style="font-size:0.75rem; opacity:0.75;">|Δ|: {pixel_info['abs_delta_255']:.3f}</div>
+    </div>
+    <div>
+      <div style="font-size:0.78rem; opacity:0.8;">8-bit PNG Value</div>
+      <div style="font-size:1.1rem; font-weight:700;">{u8_note}</div>
+      <div style="font-size:0.75rem; opacity:0.75;">nearest integer 0–255</div>
+    </div>
+  </div>
+</div>
+"""
+
+
+def _format_metrics_rows(m: dict[str, Any]) -> list[list[str]]:
+    """Convert perturbation metrics dict into readable table rows."""
+    budget = m["eps_budget_255"]
+    budget_str = f"{budget:.1f} / 255" if budget is not None else "—"
+    psnr_str = "∞ (identical)" if np.isinf(m["psnr_db"]) else f"{m['psnr_db']:.2f} dB"
+    return [
+        ["L-inf (Max Single-Pixel Change)", f"{m['linf_255']:.3f} / 255", f"Budget: {budget_str}"],
+        ["L2 Norm (Euclidean Distance)", f"{m['l2_255']:.2f} / 255", f"{m['l2_01']:.4f} in [0,1]"],
+        ["Mean Absolute Change (MAE)", f"{m['mae_255']:.3f} / 255", f"{m['mae_01']:.5f} in [0,1]"],
+        [
+            "Pixels Changed (> 1e-6)",
+            f"{m['pct_changed']:.1f}%",
+            f"{m['n_changed']} of {m['n_pixels']} pixels",
+        ],
+        ["SSIM (Structural Similarity)", f"{m['ssim']:.5f}", "1.00000 = visually identical"],
+        ["PSNR (Signal-to-Noise)", psnr_str, "Higher = less distortion"],
+        [
+            "8-bit PNG Survival Rate",
+            f"{m['uint8_survived_pct']:.1f}%",
+            f"{m['uint8_changed_pixels']} pixels differ after rounding",
+        ],
+    ]
 
 
 def _outcome_label(true_idx: int, clean_pred: int, adv_pred: int) -> str:
@@ -380,8 +466,9 @@ def _outcome_label(true_idx: int, clean_pred: int, adv_pred: int) -> str:
 
 
 def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedService]:
-    """Construct the Stage 4 MVP Gradio interface."""
+    """Construct the Stage 5 Gradio interface (MVP + Change Inspector)."""
     svc = service or AdvMedService()
+    export_dir = Path(tempfile.gettempdir()) / "advmed_lab_exports"
 
     def run_single_attack(
         sample_choice: str,
@@ -448,6 +535,118 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
         except Exception as exc:
             return [], f"Error comparing models: {exc}"
 
+    def run_change_inspector(
+        sample_choice: str,
+        model_label: str,
+        attack_label: str,
+        eps_255: int,
+        amplified: bool,
+        row: int,
+        col: int,
+    ) -> tuple[
+        str,
+        np.ndarray | None,
+        Any,
+        str,
+        list[list[str]],
+        list[list[str]],
+        Any,
+    ]:
+        try:
+            pos = svc.choice_to_pos.get(sample_choice, 0)
+            model_key = MODEL_KEY_BY_LABEL[model_label]
+            attack_key = ATTACK_KEY_BY_LABEL[attack_label]
+            res = svc.evaluate_sample(pos, model_key, attack_key, int(eps_255))
+            clean_t = res["clean_tensor"]
+            adv_t = res["adv_tensor"]
+            rc = (int(row), int(col))
+
+            clickable_map, max_abs_255, mag = make_difference_heatmap_array(
+                clean_t, adv_t, amplified=bool(amplified), scale=DISPLAY_SCALE, highlight_rc=rc
+            )
+            heatmap_fig = build_difference_heatmap_figure(
+                clean_t, adv_t, amplified=bool(amplified), highlight_rc=rc
+            )
+            hist_fig = build_perturbation_histogram_figure(clean_t, adv_t)
+            pixel_info = inspect_pixel(clean_t, adv_t, int(row), int(col))
+            metrics_rows = _format_metrics_rows(res["perturbation_metrics"])
+            top_rows = get_top_changed_pixels(clean_t, adv_t, top_k=10)
+
+            scale_text = (
+                f"Amplified (~{mag:.1f}×)"
+                if amplified
+                else "True 1× (±255/255 — shows why changes look invisible)"
+            )
+            header = (
+                f"**Inspecting:** {sample_choice} | **Model:** {model_label} | "
+                f"**Attack:** {attack_label} @ `eps={int(eps_255)}/255` | "
+                f"**Heatmap:** {scale_text} | **Max |Δ|:** `{max_abs_255:.2f}/255`"
+            )
+            return (
+                header,
+                clickable_map,
+                heatmap_fig,
+                _format_pixel_readout_html(pixel_info),
+                metrics_rows,
+                top_rows,
+                hist_fig,
+            )
+        except Exception as exc:
+            err = (
+                "<div class='pred-card pred-card-wrong'>"
+                f"Inspector error: {escape(str(exc))}</div>"
+            )
+            return f"Error: {exc}", None, None, err, [], [], None
+
+    def on_map_select(evt: gr.SelectData) -> tuple[int, int]:
+        """Map a click on the upscaled pixel map back to original (row, col) coordinates."""
+        if evt.index is None:
+            return 0, 0
+        x_px, y_px = int(evt.index[0]), int(evt.index[1])
+        col = max(0, min(x_px // DISPLAY_SCALE, svc.image_width - 1))
+        row = max(0, min(y_px // DISPLAY_SCALE, svc.image_height - 1))
+        return row, col
+
+    def jump_to_max_pixel(
+        sample_choice: str,
+        model_label: str,
+        attack_label: str,
+        eps_255: int,
+    ) -> tuple[int, int]:
+        pos = svc.choice_to_pos.get(sample_choice, 0)
+        res = svc.evaluate_sample(
+            pos, MODEL_KEY_BY_LABEL[model_label], ATTACK_KEY_BY_LABEL[attack_label], int(eps_255)
+        )
+        delta = (res["adv_tensor"] - res["clean_tensor"]).squeeze().numpy()
+        r, c = np.unravel_index(int(np.argmax(np.abs(delta))), delta.shape)
+        return int(r), int(c)
+
+    def export_pair_files(
+        sample_choice: str,
+        model_label: str,
+        attack_label: str,
+        eps_255: int,
+    ) -> tuple[list[str], str]:
+        pos = svc.choice_to_pos.get(sample_choice, 0)
+        model_key = MODEL_KEY_BY_LABEL[model_label]
+        attack_key = ATTACK_KEY_BY_LABEL[attack_label]
+        res = svc.evaluate_sample(pos, model_key, attack_key, int(eps_255))
+        prefix = f"sample{pos + 1:02d}_{model_key}_{attack_key}_eps{int(eps_255)}"
+        paths = export_image_pair_bundle(
+            res["clean_tensor"], res["adv_tensor"], out_dir=export_dir, prefix=prefix
+        )
+        note = (
+            f"Exported 5 files for `{prefix}`: lossless PNGs + raw float32 `.npy` arrays. "
+            "**Important:** Changes smaller than `~0.5/255` can vanish when rounded to 8-bit PNG; "
+            "the `.npy` files preserve exact floating-point pixel values."
+        )
+        return paths, note
+
+    def toggle_stress_epsilon(unlock_stress: bool, current_eps: int) -> Any:
+        new_max = 64 if unlock_stress else 8
+        new_val = min(int(current_eps), new_max)
+        return gr.update(maximum=new_max, value=new_val)
+
     with gr.Blocks(
         analytics_enabled=False, title="AdvMed Lab — Medical AI Robustness Demo"
     ) as demo:
@@ -466,8 +665,8 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
 
         gr.Markdown(
             "# AdvMed Lab: Seeing Invisible Adversarial Changes in Medical AI\n"
-            "Explore how tiny pixel changes (as small as 1–8 parts out of 255) can flip a "
-            "chest X-ray classifier's prediction—and how adversarial training helps defend."
+            "Explore how tiny pixel changes (1–8 parts out of 255) flip a chest X-ray "
+            "classifier, inspect exact changed pixels, and compare adversarial training."
         )
 
         with gr.Tabs():
@@ -495,6 +694,11 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
                             step=1,
                             value=4,
                             label="4. Perturbation Budget Epsilon (in /255 pixel units)",
+                        )
+                        stress_checkbox = gr.Checkbox(
+                            value=False,
+                            label="Mentor visibility demo: unlock epsilon up to 64/255 "
+                            "(visible noise above 8/255)",
                         )
                         with gr.Row():
                             run_btn = gr.Button("Run Attack", variant="primary")
@@ -545,7 +749,91 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
                     label="Natural vs. Adversarially Trained Comparison",
                 )
 
-            with gr.Tab("2. Benchmarks & Results"):
+            with gr.Tab("2. Change Inspector"):
+                gr.Markdown(
+                    "### Pixel-Level Proof: Where & How Much Did the Image Change?\n"
+                    "Click any pixel on the difference map—or use the keyboard sliders below—to "
+                    "inspect exact original vs. attacked pixel values in `1/255` units."
+                )
+                inspector_header_md = gr.Markdown("")
+                with gr.Row():
+                    amplified_toggle = gr.Checkbox(
+                        value=True,
+                        label="Amplified heatmap (uncheck for true 1× scale ±255/255)",
+                    )
+                    row_slider = gr.Slider(
+                        minimum=0,
+                        maximum=svc.image_height - 1,
+                        step=1,
+                        value=14,
+                        label="Inspect Row (y: 0–27)",
+                    )
+                    col_slider = gr.Slider(
+                        minimum=0,
+                        maximum=svc.image_width - 1,
+                        step=1,
+                        value=14,
+                        label="Inspect Column (x: 0–27)",
+                    )
+                    max_pixel_btn = gr.Button("Jump to Max-Changed Pixel", variant="secondary")
+
+                pixel_readout_html = gr.HTML("")
+
+                with gr.Row():
+                    clickable_diff_img = gr.Image(
+                        label="Click Any Pixel to Inspect (Yellow Box = Selected Pixel)",
+                        format="png",
+                        interactive=False,
+                        sources=[],
+                        buttons=["fullscreen"],
+                    )
+                    diff_legend_plot = gr.Plot(
+                        format="png",
+                        label="Difference Heatmap with Colorbar Legend (1/255 units)",
+                    )
+
+                with gr.Row():
+                    pert_metrics_df = gr.Dataframe(
+                        headers=["Metric", "Measured Value", "Reference / Detail"],
+                        interactive=False,
+                        wrap=True,
+                        label="Exact Perturbation & Visual Similarity Metrics",
+                    )
+                    pert_hist_plot = gr.Plot(
+                        format="png",
+                        label="Histogram of Per-Pixel Changes (1/255 units)",
+                    )
+
+                top_pixels_df = gr.Dataframe(
+                    headers=[
+                        "Pixel (Row, Col)",
+                        "Original (/255)",
+                        "Attacked (/255)",
+                        "Signed Change (/255)",
+                        "8-bit PNG (Orig → Adv)",
+                    ],
+                    interactive=False,
+                    wrap=True,
+                    label="Top 10 Most-Changed Pixels",
+                )
+
+                gr.Markdown("### Export Lossless Pair + Exact Float Arrays")
+                gr.Markdown(
+                    "> **8-bit PNG Rounding Note:** Lossless PNG stores integers `0..255`. "
+                    "Tiny floating-point perturbations smaller than `~0.5/255` can vanish after "
+                    "8-bit rounding, so we export both lossless PNGs and exact `float32` `.npy` "
+                    "arrays (`clean.npy`, `attacked.npy`, `delta_255.npy`)."
+                )
+                with gr.Row():
+                    export_btn = gr.Button("Export Lossless PNG + .npy Bundle", variant="primary")
+                export_note_md = gr.Markdown("")
+                export_files_out = gr.File(
+                    file_count="multiple",
+                    interactive=False,
+                    label="Downloadable Image Pair & Float Arrays",
+                )
+
+            with gr.Tab("3. Benchmarks & Results"):
                 gr.Markdown(
                     "### Measured Robustness on Official PneumoniaMNIST Test Split (`n=624`)\n"
                     f"All numbers and curves are loaded from `{svc.loaded_results_label}` "
@@ -573,7 +861,7 @@ def build_demo(service: AdvMedService | None = None) -> tuple[gr.Blocks, AdvMedS
                     label="Full Evaluation Table (Loaded from JSON)",
                 )
 
-            with gr.Tab("3. About"):
+            with gr.Tab("4. About"):
                 gr.Markdown(
                     """
 ### What is an adversarial example?
@@ -615,7 +903,7 @@ longer on GPU) and a small drop in clean accuracy.
 """
                 )
 
-            with gr.Tab("4. Disclaimer, Limitations & Ethics"):
+            with gr.Tab("5. Disclaimer, Limitations & Ethics"):
                 gr.Markdown(
                     f"""
 ### Medical & Research Disclaimer
@@ -665,22 +953,55 @@ commit insurance fraud, or tamper with patient records is harmful and illegal.
         compare_inputs = [sample_dd, attack_radio, eps_slider]
         compare_outputs = [compare_df, compare_note_md]
 
+        inspector_inputs = [
+            sample_dd,
+            model_radio,
+            attack_radio,
+            eps_slider,
+            amplified_toggle,
+            row_slider,
+            col_slider,
+        ]
+        inspector_outputs = [
+            inspector_header_md,
+            clickable_diff_img,
+            diff_legend_plot,
+            pixel_readout_html,
+            pert_metrics_df,
+            top_pixels_df,
+            pert_hist_plot,
+        ]
+
+        stress_checkbox.change(
+            fn=toggle_stress_epsilon,
+            inputs=[stress_checkbox, eps_slider],
+            outputs=[eps_slider],
+        )
+
         run_btn.click(fn=run_single_attack, inputs=attack_inputs, outputs=attack_outputs)
         for ctrl in attack_inputs:
             ctrl.change(fn=run_single_attack, inputs=attack_inputs, outputs=attack_outputs)
 
+        for ctrl in inspector_inputs:
+            ctrl.change(
+                fn=run_change_inspector, inputs=inspector_inputs, outputs=inspector_outputs
+            )
+
+        clickable_diff_img.select(fn=on_map_select, outputs=[row_slider, col_slider])
+        max_pixel_btn.click(
+            fn=jump_to_max_pixel, inputs=attack_inputs, outputs=[row_slider, col_slider]
+        )
+        export_btn.click(
+            fn=export_pair_files,
+            inputs=attack_inputs,
+            outputs=[export_files_out, export_note_md],
+        )
+
         compare_btn.click(fn=compare_both_models, inputs=compare_inputs, outputs=compare_outputs)
 
-        demo.load(
-            fn=run_single_attack,
-            inputs=attack_inputs,
-            outputs=attack_outputs,
-        )
-        demo.load(
-            fn=compare_both_models,
-            inputs=compare_inputs,
-            outputs=compare_outputs,
-        )
+        demo.load(fn=run_single_attack, inputs=attack_inputs, outputs=attack_outputs)
+        demo.load(fn=compare_both_models, inputs=compare_inputs, outputs=compare_outputs)
+        demo.load(fn=run_change_inspector, inputs=inspector_inputs, outputs=inspector_outputs)
 
     return demo, svc
 
